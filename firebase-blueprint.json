@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "Publicación académica, nota de cátedra o artículo de investigación del Lic. Sebastián Marotz.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Título principal de la publicación",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Bajada o subtítulo editorial",
+          "maxLength": 320
+        },
+        "slug": {
+          "type": "string",
+          "description": "Identificador URL legible",
+          "minLength": 3,
+          "maxLength": 140,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Categoría principal de la publicación",
+          "enum": [
+            "Investigación",
+            "Docencia",
+            "Economía de la Salud",
+            "Políticas Públicas",
+            "Notas de Cátedra"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "description": "Etiquetas temáticas para filtrado (máximo 8)"
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Resumen breve para tarjetas y vista previa",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "content": {
+          "type": "string",
+          "description": "Cuerpo completo del artículo en formato editorial",
+          "minLength": 20,
+          "maxLength": 50000
+        },
+        "coverImage": {
+          "type": "string",
+          "description": "Ruta o URL de portada opcional",
+          "maxLength": 500
+        },
+        "readingMinutes": {
+          "type": "integer",
+          "description": "Tiempo estimado de lectura en minutos"
+        },
+        "institution": {
+          "type": "string",
+          "description": "Institución o cátedra asociada",
+          "maxLength": 120
+        },
+        "year": {
+          "type": "integer",
+          "description": "Año de publicación"
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado editorial del artículo",
+          "enum": ["draft", "published", "archived"]
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Indica si es el artículo destacado principal"
+        },
+        "externalUrl": {
+          "type": "string",
+          "description": "Enlace externo opcional a repositorio, PDF o clase",
+          "maxLength": 500
+        },
+        "authorId": {
+          "type": "string",
+          "description": "UID del autor autenticado",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Nombre visible del autor",
+          "maxLength": 100
+        },
+        "publishedAt": {
+          "type": "string",
+          "description": "Fecha de publicación ISO YYYY-MM-DD",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación del servidor"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de última actualización del servidor"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "category",
+        "tags",
+        "excerpt",
+        "content",
+        "readingMinutes",
+        "year",
+        "status",
+        "featured",
+        "authorId",
+        "authorName",
+        "publishedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InterestResource": {
+      "title": "InterestResource",
+      "description": "Sitio de interés académico, repositorio, organismo público o revista curada.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Nombre del sitio o recurso",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "description": "Breve descripción curatorial del recurso",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "url": {
+          "type": "string",
+          "description": "Enlace externo válido HTTPS/HTTP",
+          "minLength": 8,
+          "maxLength": 500,
+          "pattern": "^https?://.+"
+        },
+        "category": {
+          "type": "string",
+          "description": "Clasificación del sitio de interés",
+          "enum": [
+            "Organismos Públicos",
+            "Revistas y Repositorios",
+            "Cátedras y Universidades",
+            "Datos y Estadísticas"
+          ]
+        },
+        "order": {
+          "type": "integer",
+          "description": "Orden de visualización"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "UID del administrador que cargó el recurso",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "url",
+        "category",
+        "order",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Configuración pública de la cátedra y canal de consultas por WhatsApp.",
+      "type": "object",
+      "properties": {
+        "professorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "academicTitle": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "whatsappDigits": {
+          "type": "string",
+          "description": "Número internacional solo dígitos para enlace wa.me",
+          "pattern": "^[0-9]{8,15}$",
+          "maxLength": 15
+        },
+        "consultationTopics": {
+          "type": "array",
+          "description": "Lista de temas de consulta académica (máximo 10)"
+        },
+        "updatedBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "professorName",
+        "academicTitle",
+        "bio",
+        "whatsappDigits",
+        "consultationTopics",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Registro explícito de administradores habilitados.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": {
+        "$ref": "#/entities/Article"
+      },
+      "description": "Publicaciones académicas y artículos del blog"
+    },
+    "/resources/{resourceId}": {
+      "schema": {
+        "$ref": "#/entities/InterestResource"
+      },
+      "description": "Directorio curado de sitios de interés"
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/SiteSettings"
+      },
+      "description": "Configuración pública del perfil docente y selector de WhatsApp"
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRole"
+      },
+      "description": "Control de acceso de administradores"
+    }
+  }
+}

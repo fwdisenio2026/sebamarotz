@@ -1,0 +1,6 @@
+{
+  "name": "Lic. Sebastián Marotz — Investigación y Docencia",
+  "description": "Portal académico, publicaciones sobre economía de la salud y políticas públicas, sitios de interés y contacto directo del Lic. Sebastián Marotz.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
