@@ -19,11 +19,8 @@ import {
   Building2,
   Calendar,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
-  Clock,
   Globe,
   GraduationCap,
   HeartPulse,
@@ -80,7 +77,6 @@ import heroWideLecture from '@/src/assets/images/hero_seba_lecture_1797605090937
 import trayectoriaBackdrop from '@/src/assets/images/trayectoria_university_backdrop_1797593198256.jpg';
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'fwdisenio@gmail.com';
-const TOP_TAGS_LIMIT = 6;
 
 function CategoryIcon({
   category,
@@ -165,7 +161,6 @@ const EDITORIAL_PAGE_SIZE = 5;
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedYear, setSelectedYear] = useState<'Todos' | number>('Todos');
   const [currentPage, setCurrentPage] = useState(1);
-  const [showAllTags, setShowAllTags] = useState(false);
   const [selectedResourceCat, setSelectedResourceCat] = useState<'Todos' | ResourceCategory>('Todos');
 
   // Reading modal, trajectory CV modal & share feedback
@@ -345,7 +340,7 @@ const EDITORIAL_PAGE_SIZE = 5;
     }
   }, [publishedArticles]);
 
-  // Unique tags extracted dynamically from published articles (sorted by frequency)
+  // Unique tags extracted dynamically for AdminDashboard tag suggestions
   const availableTags = useMemo(() => {
     const counts = new Map<string, number>();
     for (const art of publishedArticles) {
@@ -358,23 +353,6 @@ const EDITORIAL_PAGE_SIZE = 5;
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([tag]) => tag);
   }, [publishedArticles]);
-
-  const visibleTags = useMemo(() => {
-    if (showAllTags || availableTags.length <= TOP_TAGS_LIMIT) {
-      return availableTags;
-    }
-    const top = availableTags.slice(0, TOP_TAGS_LIMIT);
-    if (
-      selectedTag &&
-      !top.some((t) => t.toLowerCase() === selectedTag.toLowerCase())
-    ) {
-      const activeMatch = availableTags.find(
-        (t) => t.toLowerCase() === selectedTag.toLowerCase()
-      );
-      if (activeMatch) return [...top, activeMatch];
-    }
-    return top;
-  }, [availableTags, showAllTags, selectedTag]);
 
   // Unique years extracted dynamically for historical archive navigation
   const availableYears = useMemo(() => {
@@ -948,7 +926,7 @@ const EDITORIAL_PAGE_SIZE = 5;
                           </span>
                         </div>
                         <p className="text-xs text-[#5E5A52] mt-2 leading-relaxed">
-                          Combina área, año o eje temático para acotar las lecturas de cátedra.
+                          Combina área o año de edición para acotar las lecturas de cátedra.
                         </p>
                       </div>
 
@@ -1103,76 +1081,6 @@ const EDITORIAL_PAGE_SIZE = 5;
                         </div>
                       )}
 
-                      {/* Tertiary Filter: Compact Top Tags with Dynamic Expand */}
-                      {availableTags.length > 0 && (
-                        <div className="pt-5 border-t border-stone-200">
-                          <div className="flex items-center justify-between mb-2.5">
-                            <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1A1917]">
-                              <Tag className="w-3.5 h-3.5 text-[#7C5E18]" />
-                              <span>Etiquetas clave</span>
-                            </h3>
-                            {selectedTag && (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedTag(null)}
-                                className="text-xs font-medium text-[#1E3A8A] hover:underline cursor-pointer"
-                              >
-                                Limpiar
-                              </button>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap gap-1.5">
-                            {visibleTags.map((tag) => {
-                              const isActive =
-                                selectedTag?.toLowerCase() === tag.toLowerCase();
-                              return (
-                                <button
-                                  key={tag}
-                                  type="button"
-                                  onClick={() =>
-                                    setSelectedTag((prev) =>
-                                      prev?.toLowerCase() === tag.toLowerCase()
-                                        ? null
-                                        : tag
-                                    )
-                                  }
-                                  className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
-                                    isActive
-                                      ? 'bg-[#13244A] text-white border-[#B6913E] font-medium'
-                                      : 'bg-[#F8F6F1] text-[#5E5A52] border-stone-200 hover:border-[#9A7B2C]/50 hover:text-[#1A1917]'
-                                  }`}
-                                >
-                                  {formatTagLabel(tag)}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          {availableTags.length > TOP_TAGS_LIMIT && (
-                            <button
-                              type="button"
-                              onClick={() => setShowAllTags((prev) => !prev)}
-                              className="mt-3 w-full min-h-[34px] px-3 py-1.5 text-xs font-semibold text-[#7C5E18] bg-[#9A7B2C]/[0.10] hover:bg-[#9A7B2C]/[0.18] rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                              {showAllTags ? (
-                                <>
-                                  <span>Mostrar menos etiquetas</span>
-                                  <ChevronUp className="w-3.5 h-3.5" />
-                                </>
-                              ) : (
-                                <>
-                                  <span>
-                                    Ver todas las etiquetas (+{availableTags.length - TOP_TAGS_LIMIT})
-                                  </span>
-                                  <ChevronDown className="w-3.5 h-3.5" />
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      )}
-
                       {activeFilterCount > 0 && (
                         <div className="pt-4 border-t border-stone-200">
                           <button
@@ -1249,12 +1157,6 @@ const EDITORIAL_PAGE_SIZE = 5;
                                       />
                                       <span>{formatAcademicDate(leadArticle.publishedAt)}</span>
                                     </span>
-                                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                                      <Clock
-                                        className={`w-3.5 h-3.5 ${leadTone.mastheadAccentText}`}
-                                      />
-                                      <span>{leadArticle.readingMinutes} min</span>
-                                    </span>
                                   </div>
                                 </div>
 
@@ -1328,10 +1230,10 @@ const EDITORIAL_PAGE_SIZE = 5;
                                       <button
                                         type="button"
                                         onClick={() => setOpenArticle(leadArticle)}
-                                        className="flex-1 sm:flex-initial min-h-[44px] px-4 sm:px-5 py-2 text-xs font-semibold bg-[#13244A] text-white border border-[#B6913E]/55 rounded-xl hover:bg-[#1E3A8A] hover:scale-[1.02] active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                                        className={`flex-1 sm:flex-initial min-h-[44px] px-4 sm:px-5 py-2 text-xs font-semibold border rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${leadTone.ctaSolid}`}
                                       >
                                         <span>Leer publicación completa</span>
-                                        <ArrowRight className="w-3.5 h-3.5 text-[#E6C875]" />
+                                        <ArrowRight className={`w-3.5 h-3.5 ${leadTone.mastheadAccentText}`} />
                                       </button>
 
                                       <button
@@ -1415,10 +1317,6 @@ const EDITORIAL_PAGE_SIZE = 5;
                                             <Calendar className="w-2.5 h-2.5" />
                                             <span>{formatAcademicDate(art.publishedAt)}</span>
                                           </span>
-                                          <span className="inline-flex items-center gap-1 tabular-nums">
-                                            <Clock className="w-2.5 h-2.5" />
-                                            <span>{art.readingMinutes} min</span>
-                                          </span>
                                         </div>
 
                                         <h3 className="font-serif text-[15px] sm:text-[17px] font-medium leading-snug text-[#1A1917] mb-1 line-clamp-2 hover:text-[#13244A] transition-colors">
@@ -1454,7 +1352,7 @@ const EDITORIAL_PAGE_SIZE = 5;
                                           <button
                                             type="button"
                                             onClick={() => setOpenArticle(art)}
-                                            className="min-h-[32px] px-3 py-1 text-[11px] font-semibold text-[#13244A] bg-white/85 border border-stone-300/60 rounded-md hover:bg-[#13244A] hover:text-white hover:border-[#13244A] transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                            className={`min-h-[32px] px-3 py-1 text-[11px] font-semibold border rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${tone.ctaOutline}`}
                                           >
                                             <span>Leer</span>
                                             <ArrowRight className="w-3 h-3" />
@@ -1524,10 +1422,6 @@ const EDITORIAL_PAGE_SIZE = 5;
                                             <Calendar className="w-2.5 h-2.5" />
                                             <span>{formatAcademicDate(art.publishedAt)}</span>
                                           </span>
-                                          <span className="inline-flex items-center gap-1 tabular-nums">
-                                            <Clock className="w-2.5 h-2.5" />
-                                            <span>{art.readingMinutes} min</span>
-                                          </span>
                                         </div>
 
                                         <h4 className="font-serif text-[13.5px] sm:text-base font-medium leading-snug text-[#1A1917] group-hover:text-[#13244A] transition-colors line-clamp-1">
@@ -1568,7 +1462,7 @@ const EDITORIAL_PAGE_SIZE = 5;
                                           <button
                                             type="button"
                                             onClick={() => setOpenArticle(art)}
-                                            className="min-h-[30px] px-2.5 py-1 text-[11px] font-semibold text-[#13244A] bg-white/85 border border-stone-300/60 rounded-md hover:bg-[#13244A] hover:text-white hover:border-[#13244A] transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                            className={`min-h-[30px] px-2.5 py-1 text-[11px] font-semibold border rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${tone.ctaOutline}`}
                                           >
                                             <span>Leer</span>
                                             <ArrowRight className="w-3 h-3" />
@@ -1851,38 +1745,42 @@ const EDITORIAL_PAGE_SIZE = 5;
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group bg-white border border-stone-300/70 rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-5 hover:bg-[#13244A] hover:border-[#D4AF5A] hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(19,36,74,0.22)] focus-visible:bg-[#13244A] focus-visible:border-[#D4AF5A] focus-visible:outline-none transition-all duration-200 shadow-xs"
+                        className="group relative bg-white border border-stone-300/70 rounded-2xl p-4 sm:p-6 flex flex-col gap-3 sm:gap-4 hover:bg-[#13244A] hover:border-[#D4AF5A] hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(19,36,74,0.22)] focus-visible:bg-[#13244A] focus-visible:border-[#D4AF5A] focus-visible:outline-none transition-all duration-200 shadow-xs overflow-hidden"
                       >
-                        <div>
-                          <div className="flex items-center justify-between gap-3 mb-2.5 sm:mb-4">
-                            <div className="inline-flex items-center gap-2">
-                              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#EAE5DA] text-[#13244A] flex items-center justify-center shrink-0 group-hover:bg-[#D4AF5A] group-hover:text-[#0F1E3E] group-focus-visible:bg-[#D4AF5A] group-focus-visible:text-[#0F1E3E] transition-colors duration-200">
-                                <ResourceIcon category={res.category} className="w-4 h-4" />
-                              </div>
-                              <span className="text-[11px] sm:text-xs font-semibold text-[#7C5E18] group-hover:text-[#F4D584] group-focus-visible:text-[#F4D584] transition-colors duration-200">
-                                {res.category}
-                              </span>
+                        <div className="relative z-10 flex items-center justify-between gap-3">
+                          <div className="inline-flex items-center gap-2">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#EAE5DA] text-[#13244A] flex items-center justify-center shrink-0 group-hover:bg-[#D4AF5A] group-hover:text-[#0F1E3E] group-focus-visible:bg-[#D4AF5A] group-focus-visible:text-[#0F1E3E] transition-colors duration-200">
+                              <ResourceIcon category={res.category} className="w-4 h-4" />
                             </div>
-                            <ArrowUpRight className="w-4 h-4 text-[#5E5A52] group-hover:text-[#F4D584] group-focus-visible:text-[#F4D584] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200 shrink-0" />
+                            <span className="text-[11px] sm:text-xs font-semibold text-[#7C5E18] group-hover:text-[#F4D584] group-focus-visible:text-[#F4D584] transition-colors duration-200">
+                              {res.category}
+                            </span>
                           </div>
-
-                          <h3 className="font-serif text-base sm:text-xl font-medium text-[#1A1917] group-hover:text-white group-focus-visible:text-white transition-colors duration-200 mb-1 sm:mb-2 leading-snug">
-                            {res.title}
-                          </h3>
-                          <p className="text-xs sm:text-sm text-[#5E5A52] group-hover:text-[#D9E3F8] group-focus-visible:text-[#D9E3F8] transition-colors duration-200 leading-relaxed line-clamp-1 sm:line-clamp-3">
-                            {res.description}
-                          </p>
+                          <ArrowUpRight className="w-4 h-4 text-[#5E5A52] group-hover:text-[#F4D584] group-focus-visible:text-[#F4D584] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200 shrink-0" />
                         </div>
 
-                        <div className="pt-2.5 sm:pt-3.5 border-t border-transparent group-hover:border-white/20 group-focus-visible:border-white/20 flex items-center justify-between gap-2 text-xs font-medium opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-active:opacity-100 transition-all duration-200">
-                          <span className="inline-flex items-center gap-1.5 truncate text-[#F4D584]">
-                            <Globe className="w-3.5 h-3.5 text-[#F4D584] shrink-0" />
-                            <span className="truncate">{domain}</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-white shrink-0 whitespace-nowrap">
-                            <span>Visitar sitio</span>
-                            <ArrowRight className="w-3 h-3 text-[#F4D584]" />
-                          </span>
+                        <div className="relative flex-1 flex flex-col justify-center min-h-[88px] sm:min-h-[112px]">
+                          {/* Vista en reposo: título y bajada */}
+                          <div className="transition-all duration-200 group-hover:opacity-0 group-hover:scale-[0.98] group-focus-visible:opacity-0 group-focus-visible:scale-[0.98]">
+                            <h3 className="font-serif text-base sm:text-xl font-medium text-[#1A1917] mb-1 sm:mb-2 leading-snug">
+                              {res.title}
+                            </h3>
+                            <p className="text-xs sm:text-sm text-[#5E5A52] leading-relaxed line-clamp-2 sm:line-clamp-3">
+                              {res.description}
+                            </p>
+                          </div>
+
+                          {/* Vista al pasar el cursor: solo enlace del sitio y Ver sitio */}
+                          <div className="absolute inset-0 flex flex-col justify-center items-start gap-3 opacity-0 translate-y-2 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all duration-200">
+                            <span className="inline-flex items-center gap-2 text-sm sm:text-base font-medium text-[#F4D584] break-all leading-snug">
+                              <Globe className="w-4 h-4 text-[#F4D584] shrink-0" />
+                              <span>{domain}</span>
+                            </span>
+                            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#C89D3C] text-[#0B1732] text-xs font-semibold tracking-wide shadow-sm whitespace-nowrap">
+                              <span>Ver sitio</span>
+                              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                            </span>
+                          </div>
                         </div>
                       </a>
                     );

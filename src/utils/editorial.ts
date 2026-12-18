@@ -55,6 +55,8 @@ export interface CategoryTone {
   mastheadBg: string;
   mastheadAccentText: string;
   mastheadMetaText: string;
+  ctaSolid: string;
+  ctaOutline: string;
   progressBar: string;
 }
 
@@ -74,6 +76,8 @@ export function getCategoryTone(category: ArticleCategory): CategoryTone {
         mastheadBg: 'bg-[#13244A] border-b-2 border-[#B6913E]/75',
         mastheadAccentText: 'text-[#E6C875]',
         mastheadMetaText: 'text-[#D6DFEF]',
+        ctaSolid: 'bg-[#13244A] text-white border-[#B6913E]/55 hover:bg-[#1E3A8A]',
+        ctaOutline: 'text-[#13244A] bg-white/90 border-[#1E3A8A]/25 hover:bg-[#13244A] hover:text-white hover:border-[#13244A]',
         progressBar: 'from-[#13244A] to-[#1E3A8A]',
       };
     case 'Docencia':
@@ -90,6 +94,8 @@ export function getCategoryTone(category: ArticleCategory): CategoryTone {
         mastheadBg: 'bg-[#7C5E18] border-b-2 border-[#F4D584]/75',
         mastheadAccentText: 'text-[#FDE68A]',
         mastheadMetaText: 'text-[#FAF3DD]',
+        ctaSolid: 'bg-[#7C5E18] text-white border-[#F4D584]/55 hover:bg-[#664D13]',
+        ctaOutline: 'text-[#7C5E18] bg-white/90 border-[#9A7B2C]/35 hover:bg-[#7C5E18] hover:text-white hover:border-[#7C5E18]',
         progressBar: 'from-[#7C5E18] to-[#B6913E]',
       };
     case 'Economía de la Salud':
@@ -106,6 +112,8 @@ export function getCategoryTone(category: ArticleCategory): CategoryTone {
         mastheadBg: 'bg-[#115E59] border-b-2 border-[#5EEAD4]/50',
         mastheadAccentText: 'text-[#99F6E4]',
         mastheadMetaText: 'text-[#CCFBF1]',
+        ctaSolid: 'bg-[#115E59] text-white border-[#5EEAD4]/45 hover:bg-[#0D4A46]',
+        ctaOutline: 'text-[#0F524D] bg-white/90 border-[#0F766E]/30 hover:bg-[#115E59] hover:text-white hover:border-[#115E59]',
         progressBar: 'from-[#115E59] to-[#0D9488]',
       };
     case 'Políticas Públicas':
@@ -122,6 +130,8 @@ export function getCategoryTone(category: ArticleCategory): CategoryTone {
         mastheadBg: 'bg-[#7C2D12] border-b-2 border-[#FDBA74]/50',
         mastheadAccentText: 'text-[#FED7AA]',
         mastheadMetaText: 'text-[#FFEDD5]',
+        ctaSolid: 'bg-[#7C2D12] text-white border-[#FDBA74]/45 hover:bg-[#65240E]',
+        ctaOutline: 'text-[#7A2F22] bg-white/90 border-[#9A3412]/28 hover:bg-[#7C2D12] hover:text-white hover:border-[#7C2D12]',
         progressBar: 'from-[#7C2D12] to-[#C2410C]',
       };
     case 'Notas de Cátedra':
@@ -138,6 +148,8 @@ export function getCategoryTone(category: ArticleCategory): CategoryTone {
         mastheadBg: 'bg-[#4C3268] border-b-2 border-[#D8B4FE]/50',
         mastheadAccentText: 'text-[#E9D5FF]',
         mastheadMetaText: 'text-[#F3E8FF]',
+        ctaSolid: 'bg-[#4C3268] text-white border-[#D8B4FE]/45 hover:bg-[#3C2654]',
+        ctaOutline: 'text-[#4C3268] bg-white/90 border-[#5B3E7A]/28 hover:bg-[#4C3268] hover:text-white hover:border-[#4C3268]',
         progressBar: 'from-[#4C3268] to-[#7E22CE]',
       };
   }

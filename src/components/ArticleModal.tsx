@@ -5,7 +5,6 @@ import {
   Building2,
   Calendar,
   Check,
-  Clock,
   Copy,
   GraduationCap,
   HeartPulse,
@@ -231,10 +230,6 @@ export function ArticleModal({
                 <span className={`inline-flex items-center gap-1.5 font-semibold ${tone.labelColor}`}>
                   <Building2 className={`w-3.5 h-3.5 ${tone.iconColor}`} />
                   <span>{article.institution || 'Investigación y Docencia'}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#5E5A52]" />
-                  <span>{article.readingMinutes} min de lectura</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-[#5E5A52]" />
