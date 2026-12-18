@@ -73,9 +73,10 @@ import {
   IconTrayectoria,
 } from './components/NavIcons';
 import { ArticleModal } from './components/ArticleModal';
+import { TrajectoryModal, TrajectorySectionTab } from './components/TrajectoryModal';
 import { WhatsAppContactSection } from './components/WhatsAppContactSection';
 import { AdminDashboard } from './components/AdminDashboard';
-import sebaWebPortrait from '@/src/assets/images/general/seba_web.jpg';
+import heroWideLecture from '@/src/assets/images/hero_seba_lecture_1797605090937.jpg';
 import trayectoriaBackdrop from '@/src/assets/images/trayectoria_university_backdrop_1797593198256.jpg';
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'fwdisenio@gmail.com';
@@ -167,9 +168,16 @@ const EDITORIAL_PAGE_SIZE = 5;
   const [showAllTags, setShowAllTags] = useState(false);
   const [selectedResourceCat, setSelectedResourceCat] = useState<'Todos' | ResourceCategory>('Todos');
 
-  // Reading modal & share feedback
+  // Reading modal, trajectory CV modal & share feedback
   const [openArticle, setOpenArticle] = useState<Article | null>(null);
+  const [trajectoryOpen, setTrajectoryOpen] = useState(false);
+  const [trajectoryTab, setTrajectoryTab] = useState<TrajectorySectionTab>('experiencia');
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+
+  const handleOpenTrajectory = (tab: TrajectorySectionTab = 'experiencia') => {
+    setTrajectoryTab(tab);
+    setTrajectoryOpen(true);
+  };
 
   // Image fallback tracking
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
@@ -570,70 +578,149 @@ const EDITORIAL_PAGE_SIZE = 5;
           </main>
         ) : (
           <main className="flex-1">
-            {/* HERO SECTION — Marfil Luminoso con atmósfera editorial dorada y azul */}
+            {/* HERO SECTION — Escena de cátedra a pantalla completa en móvil y escritorio */}
             <section
               id="inicio"
-              className="py-6 sm:py-12 lg:py-16 bg-[#FAF9F5] bg-[radial-gradient(ellipse_at_top_right,rgba(182,145,62,0.09),transparent_58%),radial-gradient(ellipse_at_bottom_left,rgba(19,36,74,0.05),transparent_55%)]"
+              className="relative bg-ochre-editorial min-h-[calc(100dvh-116px)] md:min-h-[calc(100dvh-77px)] lg:max-h-[880px] flex flex-col"
             >
-              <div className="max-w-6xl mx-auto px-4 sm:px-6">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
-                  {/* Left Editorial Intro */}
+              {/* Full-Bleed Dark-Navy Lecture Stage */}
+              <div className="relative flex-1 min-h-[460px] md:min-h-[500px] bg-[#0B1732] overflow-hidden flex items-end md:items-center">
+                {!brokenImages.portrait ? (
+                  <img
+                    src={heroWideLecture}
+                    alt={`${settings.professorName} en cátedra universitaria`}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setBrokenImages((prev) => ({ ...prev, portrait: true }))
+                    }
+                    className="absolute inset-0 w-full h-full object-cover object-[76%_16%] md:object-[72%_30%]"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#0B1732] via-[#13244A] to-[#1D366B]" />
+                )}
+
+                {/* Mobile Bottom-Up Scrim (keeps portrait visible above, crisp dark navy under text) */}
+                <div
+                  aria-hidden="true"
+                  className="md:hidden absolute inset-0 bg-gradient-to-t from-[#08132B] via-[#0B1732]/90 via-55% to-[#0B1732]/20"
+                />
+
+                {/* Desktop Directional Navy Gradient Scrim */}
+                <div
+                  aria-hidden="true"
+                  className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#08132B]/96 via-[#0D1C3D]/84 via-48% to-[#0D1C3D]/15"
+                />
+                <div
+                  aria-hidden="true"
+                  className="hidden md:block absolute inset-0 bg-gradient-to-t from-[#08132B]/70 via-transparent to-[#08132B]/30"
+                />
+
+                {/* Left-Aligned Hero Typography & Actions */}
+                <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-44 pb-7 sm:pt-48 sm:pb-9 md:pt-12 md:pb-24 lg:pt-14 lg:pb-28">
                   <motion.div
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                    className="lg:col-span-7 flex flex-col justify-between"
+                    transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                    className="max-w-xl lg:max-w-[560px]"
                   >
-                    <div>
-                      <p className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#7C5E18] mb-2.5 sm:mb-4">
-                        <GraduationCap className="w-4 h-4 text-[#13244A] shrink-0" />
-                        <span>Cátedra de Economía de la Salud y Políticas Públicas</span>
-                      </p>
+                    <p className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#E6C875] mb-3 sm:mb-4">
+                      <GraduationCap className="w-4 h-4 text-[#E6C875] shrink-0" />
+                      <span>
+                        {settings.professorName} · Cátedra de Economía de la Salud
+                      </span>
+                    </p>
 
-                      <h1 className="font-serif text-2xl sm:text-4xl lg:text-[46px] font-medium leading-[1.12] tracking-tight text-[#13244A] mb-3 sm:mb-4 max-w-2xl">
-                        Investigación aplicada y docencia en sistemas de salud
-                      </h1>
+                    <h1 className="font-serif text-3xl sm:text-5xl lg:text-[52px] font-medium leading-[1.08] tracking-tight text-white mb-4">
+                      Investigación aplicada y docencia en sistemas de salud.
+                    </h1>
 
-                      <p className="text-sm sm:text-base lg:text-lg text-[#5E5A52] leading-relaxed max-w-2xl line-clamp-3 sm:line-clamp-none">
-                        {settings.bio}
-                      </p>
+                    <p className="text-sm sm:text-base lg:text-[17px] text-[#DCE5F7] leading-relaxed mb-6 sm:mb-7 max-w-lg">
+                      {formatCompactExcerpt(settings.bio, 118)}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenTrajectory('experiencia')}
+                        className="min-h-[44px] px-5 py-2.5 text-xs sm:text-sm font-semibold bg-[#C89D3C] text-[#0B1732] rounded-lg hover:bg-[#D8AF4E] hover:scale-[1.02] active:scale-[0.98] transition-all duration-150 inline-flex items-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Explorar trayectoria</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectSection('publicaciones')}
+                        className="group min-h-[44px] py-1.5 text-xs sm:text-sm font-semibold text-white hover:text-[#F4D584] transition-colors inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <span className="w-8 h-8 rounded-full border border-white/45 bg-white/10 group-hover:border-[#F4D584] group-hover:bg-[#F4D584]/15 flex items-center justify-center transition-colors shrink-0">
+                          <BookOpen className="w-3.5 h-3.5 text-[#F4D584]" />
+                        </span>
+                        <span>Artículos y notas</span>
+                      </button>
                     </div>
                   </motion.div>
+                </div>
+              </div>
 
-                  {/* Right Editorial Portrait — Cropped & proportioned to align with left column */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-                    className="lg:col-span-5 flex flex-col"
+              {/* Overlapping Crisp White 4-Pillar Institutional Bar (Desktop / Tablet only) */}
+              <div className="hidden md:block w-full relative z-20 max-w-6xl mx-auto px-6 -mt-14 lg:-mt-16 pb-5 lg:pb-7 shrink-0">
+                <div className="bg-white rounded-2xl border border-[#8C6D46]/20 shadow-[0_16px_38px_rgba(11,23,48,0.12)] grid grid-cols-4 divide-x divide-stone-200/80 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTrajectory('experiencia')}
+                    className="group p-4 lg:p-5 text-center flex flex-col items-center hover:bg-[#FAF8F3] transition-colors cursor-pointer"
                   >
-                    <div className="relative w-full aspect-[16/10] sm:aspect-[4/3] lg:aspect-[5/4] max-h-[220px] sm:max-h-[255px] lg:max-h-[270px] rounded-2xl overflow-hidden bg-stone-200 border border-[#9A7B2C]/35 shadow-sm">
-                      {!brokenImages.portrait ? (
-                        <img
-                          src={sebaWebPortrait}
-                          alt="Lic. Sebastián Marotz"
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setBrokenImages((prev) => ({ ...prev, portrait: true }))
-                          }
-                          className="w-full h-full object-cover object-[50%_18%]"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-stone-200 to-stone-300">
-                          <BookOpen className="w-10 h-10 text-[#13244A] mb-3" />
-                          <p className="font-serif text-xl text-[#1A1917]">
-                            {settings.professorName}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                    <div className="mt-2.5 flex items-start gap-2 text-xs text-[#5E5A52]">
-                      <Building2 className="w-3.5 h-3.5 text-[#7C5E18] shrink-0 mt-0.5" />
-                      <p className="font-serif italic leading-snug">
-                        {settings.professorName} — {settings.academicTitle}
-                      </p>
-                    </div>
-                  </motion.div>
+                    <Microscope className="w-5 h-5 text-[#9A7B2C] group-hover:text-[#13244A] transition-colors mb-2" />
+                    <h2 className="font-serif text-[15px] lg:text-base font-semibold text-[#13244A] mb-1 leading-tight">
+                      Investigación Aplicada
+                    </h2>
+                    <p className="text-[11.5px] lg:text-xs text-[#5E5A52] leading-snug line-clamp-2">
+                      Economía sanitaria y proyectos en Hospital El Cruce (S.A.M.I.C.).
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTrajectory('docencia')}
+                    className="group p-4 lg:p-5 text-center flex flex-col items-center hover:bg-[#FAF8F3] transition-colors cursor-pointer"
+                  >
+                    <GraduationCap className="w-5 h-5 text-[#9A7B2C] group-hover:text-[#13244A] transition-colors mb-2" />
+                    <h2 className="font-serif text-[15px] lg:text-base font-semibold text-[#13244A] mb-1 leading-tight">
+                      Docencia Universitaria
+                    </h2>
+                    <p className="text-[11.5px] lg:text-xs text-[#5E5A52] leading-snug line-clamp-2">
+                      Cátedras de grado y posgrado en ISALUD, UNAJ y Colegio de Médicos.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTrajectory('experiencia')}
+                    className="group p-4 lg:p-5 text-center flex flex-col items-center hover:bg-[#FAF8F3] transition-colors cursor-pointer"
+                  >
+                    <Landmark className="w-5 h-5 text-[#9A7B2C] group-hover:text-[#13244A] transition-colors mb-2" />
+                    <h2 className="font-serif text-[15px] lg:text-base font-semibold text-[#13244A] mb-1 leading-tight">
+                      Gestión y Financiamiento
+                    </h2>
+                    <p className="text-[11.5px] lg:text-xs text-[#5E5A52] leading-snug line-clamp-2">
+                      Consultoría en sistemas públicos y costos (BID, Banco Mundial, CFI).
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTrajectory('formacion')}
+                    className="group p-4 lg:p-5 text-center flex flex-col items-center hover:bg-[#FAF8F3] transition-colors cursor-pointer"
+                  >
+                    <Globe className="w-5 h-5 text-[#9A7B2C] group-hover:text-[#13244A] transition-colors mb-2" />
+                    <h2 className="font-serif text-[15px] lg:text-base font-semibold text-[#13244A] mb-1 leading-tight">
+                      Formación Internacional
+                    </h2>
+                    <p className="text-[11.5px] lg:text-xs text-[#5E5A52] leading-snug line-clamp-2">
+                      Maestrías en Universidad de Bolonia y UNLP en gestión en salud.
+                    </p>
+                  </button>
                 </div>
               </div>
             </section>
@@ -641,7 +728,7 @@ const EDITORIAL_PAGE_SIZE = 5;
             {/* PUBLICATIONS — Ocre y Lino Cálido con Textura de Líneas Finitas */}
             <section
               id="publicaciones"
-              className="py-10 sm:py-20 bg-ochre-editorial scroll-mt-14 md:scroll-mt-4"
+              className="py-10 sm:py-16 bg-ochre-editorial scroll-mt-14 md:scroll-mt-4"
             >
               <div className="max-w-6xl mx-auto px-4 sm:px-6">
                 {/* Compact Header Toolbar */}
@@ -845,17 +932,17 @@ const EDITORIAL_PAGE_SIZE = 5;
                   {/* LEFT EDITORIAL FILTER PANEL */}
                   <aside
                     aria-label="Filtros y exploración de publicaciones"
-                    className="hidden lg:block lg:col-span-4 xl:col-span-3 lg:sticky lg:top-6"
+                    className="hidden lg:block lg:col-span-4 lg:sticky lg:top-6"
                   >
-                    <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-5 sm:space-y-6">
+                    <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-5 sm:space-y-6">
                       {/* Panel Functional Header */}
                       <div className="pb-4 border-b border-stone-200">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#13244A]">
-                            <SlidersHorizontal className="w-3.5 h-3.5 text-[#7C5E18]" />
+                          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#13244A] whitespace-nowrap">
+                            <SlidersHorizontal className="w-3.5 h-3.5 text-[#7C5E18] shrink-0" />
                             <span>Explorar archivo</span>
                           </span>
-                          <span className="text-xs font-semibold text-[#13244A] tabular-nums bg-[#F3EFE6] border border-[#9A7B2C]/25 px-2.5 py-0.5 rounded-md">
+                          <span className="text-xs font-semibold text-[#13244A] tabular-nums bg-[#F3EFE6] border border-[#9A7B2C]/25 px-2.5 py-0.5 rounded-md whitespace-nowrap shrink-0">
                             {filteredPublished.length}{' '}
                             {filteredPublished.length === 1 ? 'texto' : 'textos'}
                           </span>
@@ -888,13 +975,13 @@ const EDITORIAL_PAGE_SIZE = 5;
                             <button
                               type="button"
                               onClick={() => setSelectedCategory('Todas')}
-                              className={`w-full min-h-[42px] py-2 px-3 flex items-center justify-between gap-2 text-left text-sm rounded-xl border transition-all duration-150 cursor-pointer ${
+                              className={`w-full min-h-[42px] py-2 px-3 flex items-center justify-between gap-2 text-left text-[13.5px] xl:text-sm rounded-xl border transition-all duration-150 cursor-pointer ${
                                 selectedCategory === 'Todas'
                                   ? 'bg-[#44403C] text-white border-[#292524] font-semibold shadow-xs'
                                   : 'bg-[#F5F2EB] text-[#44403C] border-stone-300/80 hover:border-stone-500 hover:bg-[#ECE8DE]'
                               }`}
                             >
-                              <span className="inline-flex items-center gap-2.5 truncate">
+                              <span className="inline-flex items-center gap-2.5 min-w-0">
                                 <span
                                   className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                                     selectedCategory === 'Todas'
@@ -904,10 +991,10 @@ const EDITORIAL_PAGE_SIZE = 5;
                                 >
                                   <BookOpen className="w-3.5 h-3.5" />
                                 </span>
-                                <span className="truncate">Todas las áreas</span>
+                                <span className="whitespace-nowrap">Todas las áreas</span>
                               </span>
                               <span
-                                className={`text-xs tabular-nums px-2 py-0.5 rounded-md font-semibold ${
+                                className={`text-xs tabular-nums px-2 py-0.5 rounded-md font-semibold shrink-0 ${
                                   selectedCategory === 'Todas'
                                     ? 'bg-white/15 text-white'
                                     : 'bg-white text-[#57534E]'
@@ -926,13 +1013,13 @@ const EDITORIAL_PAGE_SIZE = 5;
                                 <button
                                   type="button"
                                   onClick={() => setSelectedCategory(cat)}
-                                  className={`w-full min-h-[42px] py-2 px-3 flex items-center justify-between gap-2 text-left text-sm rounded-xl border transition-all duration-150 cursor-pointer ${
+                                  className={`w-full min-h-[42px] py-2 px-3 flex items-center justify-between gap-2 text-left text-[13.5px] xl:text-sm rounded-xl border transition-all duration-150 cursor-pointer ${
                                     active
                                       ? `${tone.activeBg} font-semibold shadow-xs`
                                       : `${tone.rowTint} ${tone.rowBorder} ${tone.labelColor} font-medium`
                                   }`}
                                 >
-                                  <span className="inline-flex items-center gap-2.5 truncate">
+                                  <span className="inline-flex items-center gap-2.5 min-w-0">
                                     <span
                                       className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                                         active
@@ -942,7 +1029,7 @@ const EDITORIAL_PAGE_SIZE = 5;
                                     >
                                       <CategoryIcon category={cat} className="w-3.5 h-3.5" />
                                     </span>
-                                    <span className="truncate">{cat}</span>
+                                    <span className="whitespace-nowrap">{cat}</span>
                                   </span>
                                   <span
                                     className={`text-xs tabular-nums px-2 py-0.5 rounded-md font-semibold shrink-0 ${
@@ -1101,7 +1188,7 @@ const EDITORIAL_PAGE_SIZE = 5;
                   </aside>
 
                   {/* RIGHT MAIN PUBLICATION STREAM (3-Tier Editorial Hierarchy + Compact Mobile App Rows) */}
-                  <div className="lg:col-span-8 xl:col-span-9 min-w-0">
+                  <div className="lg:col-span-8 min-w-0">
                     {filteredPublished.length === 0 ? (
                       <div className="bg-white border border-stone-200 rounded-2xl p-8 sm:p-10 text-center">
                         <p className="font-serif text-xl text-[#1A1917] mb-2">
@@ -1646,6 +1733,53 @@ const EDITORIAL_PAGE_SIZE = 5;
                           </div>
                         </div>
                       </div>
+
+                      {/* Concise Trajectory / Full CV Access Bar (keeps Home clean while exposing full dossier) */}
+                      <div className="mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenTrajectory('experiencia')}
+                          className="min-h-[44px] px-5 py-2.5 text-xs sm:text-sm font-semibold bg-[#D4AF5A] text-[#0F1E3E] rounded-xl hover:bg-[#E6C875] hover:scale-[1.02] active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer whitespace-nowrap"
+                        >
+                          <ScrollText className="w-4 h-4 shrink-0" />
+                          <span>Ver trayectoria completa y CV</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </button>
+
+                        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-2.5 gap-y-1 text-xs text-[#C9D7F8]/90">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenTrajectory('experiencia')}
+                            className="hover:text-[#F4D584] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Gestión
+                          </button>
+                          <span aria-hidden="true" className="text-[#D4AF5A]/60">·</span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenTrajectory('docencia')}
+                            className="hover:text-[#F4D584] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Docencia
+                          </button>
+                          <span aria-hidden="true" className="text-[#D4AF5A]/60">·</span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenTrajectory('formacion')}
+                            className="hover:text-[#F4D584] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Formación
+                          </button>
+                          <span aria-hidden="true" className="text-[#D4AF5A]/60">·</span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenTrajectory('distinciones')}
+                            className="hover:text-[#F4D584] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Becas
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1717,36 +1851,37 @@ const EDITORIAL_PAGE_SIZE = 5;
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group bg-white border border-stone-300/70 rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-5 hover:border-[#9A7B2C] hover:-translate-y-0.5 transition-all duration-200 shadow-xs"
+                        className="group bg-white border border-stone-300/70 rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-5 hover:bg-[#13244A] hover:border-[#D4AF5A] hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(19,36,74,0.22)] focus-visible:bg-[#13244A] focus-visible:border-[#D4AF5A] focus-visible:outline-none transition-all duration-200 shadow-xs"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-3 mb-2.5 sm:mb-4">
                             <div className="inline-flex items-center gap-2">
-                              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#EAE5DA] text-[#13244A] flex items-center justify-center shrink-0 group-hover:bg-[#13244A] group-hover:text-[#E6C875] transition-colors">
+                              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#EAE5DA] text-[#13244A] flex items-center justify-center shrink-0 group-hover:bg-[#D4AF5A] group-hover:text-[#0F1E3E] group-focus-visible:bg-[#D4AF5A] group-focus-visible:text-[#0F1E3E] transition-colors duration-200">
                                 <ResourceIcon category={res.category} className="w-4 h-4" />
                               </div>
-                              <span className="text-[11px] sm:text-xs font-semibold text-[#7C5E18]">
+                              <span className="text-[11px] sm:text-xs font-semibold text-[#7C5E18] group-hover:text-[#F4D584] group-focus-visible:text-[#F4D584] transition-colors duration-200">
                                 {res.category}
                               </span>
                             </div>
-                            <ArrowUpRight className="w-4 h-4 text-[#5E5A52] group-hover:text-[#13244A] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+                            <ArrowUpRight className="w-4 h-4 text-[#5E5A52] group-hover:text-[#F4D584] group-focus-visible:text-[#F4D584] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200 shrink-0" />
                           </div>
 
-                          <h3 className="font-serif text-base sm:text-xl font-medium text-[#1A1917] group-hover:text-[#13244A] transition-colors mb-1 sm:mb-2 leading-snug">
+                          <h3 className="font-serif text-base sm:text-xl font-medium text-[#1A1917] group-hover:text-white group-focus-visible:text-white transition-colors duration-200 mb-1 sm:mb-2 leading-snug">
                             {res.title}
                           </h3>
-                          <p className="text-xs sm:text-sm text-[#5E5A52] leading-relaxed line-clamp-1 sm:line-clamp-3">
+                          <p className="text-xs sm:text-sm text-[#5E5A52] group-hover:text-[#D9E3F8] group-focus-visible:text-[#D9E3F8] transition-colors duration-200 leading-relaxed line-clamp-1 sm:line-clamp-3">
                             {res.description}
                           </p>
                         </div>
 
-                        <div className="pt-2.5 sm:pt-3.5 border-t border-stone-200/80 flex items-center justify-between gap-2 text-xs font-medium text-[#13244A]">
-                          <span className="inline-flex items-center gap-1.5 truncate">
-                            <Globe className="w-3.5 h-3.5 text-[#7C5E18] shrink-0" />
+                        <div className="pt-2.5 sm:pt-3.5 border-t border-transparent group-hover:border-white/20 group-focus-visible:border-white/20 flex items-center justify-between gap-2 text-xs font-medium opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-active:opacity-100 transition-all duration-200">
+                          <span className="inline-flex items-center gap-1.5 truncate text-[#F4D584]">
+                            <Globe className="w-3.5 h-3.5 text-[#F4D584] shrink-0" />
                             <span className="truncate">{domain}</span>
                           </span>
-                          <span className="text-[11px] text-[#5E5A52] group-hover:text-[#13244A] shrink-0">
-                            Visitar sitio
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-white shrink-0 whitespace-nowrap">
+                            <span>Visitar sitio</span>
+                            <ArrowRight className="w-3 h-3 text-[#F4D584]" />
                           </span>
                         </div>
                       </a>
@@ -1816,6 +1951,15 @@ const EDITORIAL_PAGE_SIZE = 5;
             }
           }}
           onSelectTag={handleFilterByTagFromModal}
+        />
+
+        <TrajectoryModal
+          open={trajectoryOpen}
+          initialTab={trajectoryTab}
+          professorName={settings.professorName}
+          academicTitle={settings.academicTitle}
+          whatsappDigits={settings.whatsappDigits}
+          onClose={() => setTrajectoryOpen(false)}
         />
       </div>
     </MotionConfig>
