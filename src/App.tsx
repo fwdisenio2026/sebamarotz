@@ -12,16 +12,30 @@ import { MotionConfig, motion } from 'motion/react';
 import {
   ArrowRight,
   ArrowUpRight,
+  Award,
+  BarChart3,
+  BookMarked,
   BookOpen,
+  Building2,
   Calendar,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  LayoutGrid,
-  List,
+  ChevronUp,
+  Clock,
+  Globe,
+  GraduationCap,
+  HeartPulse,
+  Landmark,
+  Layers,
+  Lock,
+  Microscope,
+  ScrollText,
   Search,
   Share2,
   SlidersHorizontal,
+  Tag,
   X,
 } from 'lucide-react';
 import {
@@ -45,14 +59,90 @@ import {
   SiteSettings,
 } from './types';
 import { ARTICLE_CATEGORIES, RESOURCE_CATEGORIES } from './utils/validation';
+import {
+  formatAcademicDate,
+  formatCompactExcerpt,
+  formatTagLabel,
+  getCategoryTone,
+} from './utils/editorial';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AppView, Navbar } from './components/Navbar';
+import {
+  IconPublicaciones,
+  IconSitios,
+  IconTrayectoria,
+} from './components/NavIcons';
 import { ArticleModal } from './components/ArticleModal';
 import { WhatsAppContactSection } from './components/WhatsAppContactSection';
 import { AdminDashboard } from './components/AdminDashboard';
 import sebaWebPortrait from '@/src/assets/images/general/seba_web.jpg';
+import trayectoriaBackdrop from '@/src/assets/images/trayectoria_university_backdrop_1797593198256.jpg';
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'fwdisenio@gmail.com';
+const TOP_TAGS_LIMIT = 6;
+
+function CategoryIcon({
+  category,
+  className = 'w-3.5 h-3.5',
+}: {
+  category: ArticleCategory;
+  className?: string;
+}) {
+  switch (category) {
+    case 'Investigación':
+      return <Microscope className={className} />;
+    case 'Docencia':
+      return <GraduationCap className={className} />;
+    case 'Economía de la Salud':
+      return <HeartPulse className={className} />;
+    case 'Políticas Públicas':
+      return <Landmark className={className} />;
+    case 'Notas de Cátedra':
+      return <ScrollText className={className} />;
+    default:
+      return <BookOpen className={className} />;
+  }
+}
+
+function ResourceIcon({
+  category,
+  className = 'w-4 h-4',
+}: {
+  category: ResourceCategory;
+  className?: string;
+}) {
+  switch (category) {
+    case 'Organismos Públicos':
+      return <Landmark className={className} />;
+    case 'Revistas y Repositorios':
+      return <BookMarked className={className} />;
+    case 'Cátedras y Universidades':
+      return <GraduationCap className={className} />;
+    case 'Datos y Estadísticas':
+      return <BarChart3 className={className} />;
+    default:
+      return <Globe className={className} />;
+  }
+}
+
+function TrayectoriaParallaxBackdrop() {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 pointer-events-none [clip-path:inset(0)]"
+    >
+      <div className="fixed motion-reduce:absolute inset-0 pointer-events-none">
+        <img
+          src={trayectoriaBackdrop}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover object-center opacity-65 saturate-[0.88]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0B1732]/72 via-[#13244A]/48 to-[#0B1732]/74" />
+      </div>
+    </div>
+  );
+}
 
 function BlogAppContent() {
   const [user, setUser] = useState<User | null>(null);
@@ -67,16 +157,14 @@ function BlogAppContent() {
   const [activeSection, setActiveSection] = useState<string>('inicio');
 
 const EDITORIAL_PAGE_SIZE = 5;
-const ARCHIVE_PAGE_SIZE = 8;
 
-  // Reader Filters, Archive & Pagination
+  // Reader Filters & Pagination
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'Todas' | ArticleCategory>('Todas');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedYear, setSelectedYear] = useState<'Todos' | number>('Todos');
-  const [publicationsView, setPublicationsView] = useState<'editorial' | 'archive'>('editorial');
   const [currentPage, setCurrentPage] = useState(1);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [showAllTags, setShowAllTags] = useState(false);
   const [selectedResourceCat, setSelectedResourceCat] = useState<'Todos' | ResourceCategory>('Todos');
 
   // Reading modal & share feedback
@@ -249,7 +337,7 @@ const ARCHIVE_PAGE_SIZE = 8;
     }
   }, [publishedArticles]);
 
-  // Unique tags extracted dynamically from published articles
+  // Unique tags extracted dynamically from published articles (sorted by frequency)
   const availableTags = useMemo(() => {
     const counts = new Map<string, number>();
     for (const art of publishedArticles) {
@@ -262,6 +350,23 @@ const ARCHIVE_PAGE_SIZE = 8;
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([tag]) => tag);
   }, [publishedArticles]);
+
+  const visibleTags = useMemo(() => {
+    if (showAllTags || availableTags.length <= TOP_TAGS_LIMIT) {
+      return availableTags;
+    }
+    const top = availableTags.slice(0, TOP_TAGS_LIMIT);
+    if (
+      selectedTag &&
+      !top.some((t) => t.toLowerCase() === selectedTag.toLowerCase())
+    ) {
+      const activeMatch = availableTags.find(
+        (t) => t.toLowerCase() === selectedTag.toLowerCase()
+      );
+      if (activeMatch) return [...top, activeMatch];
+    }
+    return top;
+  }, [availableTags, showAllTags, selectedTag]);
 
   // Unique years extracted dynamically for historical archive navigation
   const availableYears = useMemo(() => {
@@ -320,24 +425,18 @@ const ARCHIVE_PAGE_SIZE = 8;
     });
   }, [publishedArticles, selectedCategory, selectedYear, selectedTag, searchQuery]);
 
-  // Reset pagination when any filter or view mode changes
+  // Reset pagination when any filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedCategory, selectedTag, selectedYear, publicationsView]);
+  }, [searchQuery, selectedCategory, selectedTag, selectedYear]);
 
   const orderedArticles = useMemo(() => {
-    if (publicationsView === 'archive') {
-      return [...filteredPublished].sort((a, b) =>
-        b.publishedAt.localeCompare(a.publishedAt)
-      );
-    }
     const featured = filteredPublished.find((a) => a.featured);
     if (!featured) return filteredPublished;
     return [featured, ...filteredPublished.filter((a) => a.id !== featured.id)];
-  }, [filteredPublished, publicationsView]);
+  }, [filteredPublished]);
 
-  const pageSize =
-    publicationsView === 'editorial' ? EDITORIAL_PAGE_SIZE : ARCHIVE_PAGE_SIZE;
+  const pageSize = EDITORIAL_PAGE_SIZE;
   const totalPages = Math.max(1, Math.ceil(orderedArticles.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
 
@@ -346,39 +445,27 @@ const ARCHIVE_PAGE_SIZE = 8;
     return orderedArticles.slice(start, start + pageSize);
   }, [orderedArticles, safePage, pageSize]);
 
-  // Tier 1: Lead Monograph (Page 1 of editorial mode)
+  // Tier 1: Lead Monograph (Page 1)
   const leadArticle = useMemo(() => {
-    if (publicationsView !== 'editorial' || safePage !== 1) return null;
+    if (safePage !== 1) return null;
     return paginatedArticles[0] || null;
-  }, [publicationsView, safePage, paginatedArticles]);
+  }, [safePage, paginatedArticles]);
 
   // Tier 2: Featured Editorial Pair (2 cards)
   const featuredPair = useMemo(() => {
-    if (publicationsView !== 'editorial') return [];
     if (safePage === 1 && leadArticle) {
       return paginatedArticles.slice(1, 3);
     }
     return paginatedArticles.slice(0, 2);
-  }, [publicationsView, safePage, leadArticle, paginatedArticles]);
+  }, [safePage, leadArticle, paginatedArticles]);
 
   // Tier 3: Compact Index Rows (remaining items on page)
   const compactArticles = useMemo(() => {
-    if (publicationsView !== 'editorial') return [];
     if (safePage === 1 && leadArticle) {
       return paginatedArticles.slice(3);
     }
     return paginatedArticles.slice(2);
-  }, [publicationsView, safePage, leadArticle, paginatedArticles]);
-
-  const archiveGroups = useMemo(() => {
-    const groups = new Map<number, Article[]>();
-    for (const art of paginatedArticles) {
-      const list = groups.get(art.year) || [];
-      list.push(art);
-      groups.set(art.year, list);
-    }
-    return Array.from(groups.entries()).sort((a, b) => b[0] - a[0]);
-  }, [paginatedArticles]);
+  }, [safePage, leadArticle, paginatedArticles]);
 
   const handlePageChange = (nextPage: number) => {
     const bounded = Math.max(1, Math.min(totalPages, nextPage));
@@ -393,6 +480,26 @@ const ARCHIVE_PAGE_SIZE = 8;
     if (selectedResourceCat === 'Todos') return allResources;
     return allResources.filter((r) => r.category === selectedResourceCat);
   }, [allResources, selectedResourceCat]);
+
+  // Scroll-spy for floating circular dock & mobile bottom bar
+  useEffect(() => {
+    if (activeView !== 'blog') return;
+    const sectionIds = ['inicio', 'publicaciones', 'trayectoria', 'sitios', 'contacto'];
+    const handleScrollSpy = () => {
+      const scrollMarker = window.scrollY + 180;
+      let current = 'inicio';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= scrollMarker) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
+    };
+    handleScrollSpy();
+    window.addEventListener('scroll', handleScrollSpy, { passive: true });
+    return () => window.removeEventListener('scroll', handleScrollSpy);
+  }, [activeView]);
 
   const handleSelectSection = (sectionId: string) => {
     setActiveView('blog');
@@ -437,7 +544,7 @@ const ARCHIVE_PAGE_SIZE = 8;
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[#F8F6F1] text-[#1A1917] pb-14 md:pb-0">
+      <div className="min-h-screen flex flex-col bg-[#F8F6F1] text-[#1A1917] pb-[70px] md:pb-0">
         <Navbar
           activeView={activeView}
           activeSection={activeSection}
@@ -463,82 +570,44 @@ const ARCHIVE_PAGE_SIZE = 8;
           </main>
         ) : (
           <main className="flex-1">
-            {/* HERO SECTION */}
+            {/* HERO SECTION — Marfil Luminoso con atmósfera editorial dorada y azul */}
             <section
               id="inicio"
-              className="py-10 sm:py-16 lg:py-20 border-b border-stone-200"
+              className="py-6 sm:py-12 lg:py-16 bg-[#FAF9F5] bg-[radial-gradient(ellipse_at_top_right,rgba(182,145,62,0.09),transparent_58%),radial-gradient(ellipse_at_bottom_left,rgba(19,36,74,0.05),transparent_55%)]"
             >
               <div className="max-w-6xl mx-auto px-4 sm:px-6">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
                   {/* Left Editorial Intro */}
                   <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                    className="lg:col-span-7 flex flex-col justify-between py-1"
+                    className="lg:col-span-7 flex flex-col justify-between"
                   >
                     <div>
-                      <p className="text-xs font-mono uppercase tracking-widest text-[#1E3A8A] mb-4">
-                        Economía de la Salud · Docencia · Políticas Públicas
+                      <p className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#7C5E18] mb-2.5 sm:mb-4">
+                        <GraduationCap className="w-4 h-4 text-[#13244A] shrink-0" />
+                        <span>Cátedra de Economía de la Salud y Políticas Públicas</span>
                       </p>
 
-                      <h1 className="font-serif text-3xl sm:text-5xl font-medium leading-[1.1] tracking-tight text-[#1A1917] mb-5 max-w-2xl">
+                      <h1 className="font-serif text-2xl sm:text-4xl lg:text-[46px] font-medium leading-[1.12] tracking-tight text-[#13244A] mb-3 sm:mb-4 max-w-2xl">
                         Investigación aplicada y docencia en sistemas de salud
                       </h1>
 
-                      <p className="text-base sm:text-lg text-[#5E5A52] leading-relaxed max-w-2xl mb-8">
+                      <p className="text-sm sm:text-base lg:text-lg text-[#5E5A52] leading-relaxed max-w-2xl line-clamp-3 sm:line-clamp-none">
                         {settings.bio}
                       </p>
                     </div>
-
-                    <div className="space-y-6">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectSection('publicaciones')}
-                          className="min-h-[48px] px-6 py-3 text-sm font-semibold bg-[#1E3A8A] text-white rounded-xl hover:bg-[#172E6E] transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                        >
-                          <span>Explorar publicaciones</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleSelectSection('contacto')}
-                          className="min-h-[48px] px-5 py-3 text-sm font-medium bg-white border border-stone-200 text-[#1A1917] rounded-xl hover:border-stone-400 transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          Consultas por WhatsApp
-                        </button>
-                      </div>
-
-                      <div className="pt-5 border-t border-stone-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono text-[#5E5A52]">
-                        <span>
-                          <strong className="text-[#1A1917] tabular-nums">
-                            {publishedArticles.length}
-                          </strong>{' '}
-                          publicaciones
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          <strong className="text-[#1A1917] tabular-nums">
-                            {availableTags.length}
-                          </strong>{' '}
-                          etiquetas temáticas
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>UNLP · ISALUD · UNAJ · AES</span>
-                      </div>
-                    </div>
                   </motion.div>
 
-                  {/* Right Editorial Portrait */}
+                  {/* Right Editorial Portrait — Cropped & proportioned to align with left column */}
                   <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
                     className="lg:col-span-5 flex flex-col"
                   >
-                    <div className="relative flex-1 min-h-[300px] sm:min-h-[380px] rounded-2xl overflow-hidden bg-stone-200 border border-stone-200">
+                    <div className="relative w-full aspect-[16/10] sm:aspect-[4/3] lg:aspect-[5/4] max-h-[220px] sm:max-h-[255px] lg:max-h-[270px] rounded-2xl overflow-hidden bg-stone-200 border border-[#9A7B2C]/35 shadow-sm">
                       {!brokenImages.portrait ? (
                         <img
                           src={sebaWebPortrait}
@@ -547,45 +616,49 @@ const ARCHIVE_PAGE_SIZE = 8;
                           onError={() =>
                             setBrokenImages((prev) => ({ ...prev, portrait: true }))
                           }
-                          className="w-full h-full object-cover object-top"
+                          className="w-full h-full object-cover object-[50%_18%]"
                         />
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-stone-200 to-stone-300">
-                          <BookOpen className="w-10 h-10 text-[#1E3A8A] mb-3" />
+                          <BookOpen className="w-10 h-10 text-[#13244A] mb-3" />
                           <p className="font-serif text-xl text-[#1A1917]">
                             {settings.professorName}
                           </p>
                         </div>
                       )}
                     </div>
-                    <p className="mt-2.5 text-xs font-serif italic text-[#5E5A52]">
-                      {settings.professorName} — {settings.academicTitle}
-                    </p>
+                    <div className="mt-2.5 flex items-start gap-2 text-xs text-[#5E5A52]">
+                      <Building2 className="w-3.5 h-3.5 text-[#7C5E18] shrink-0 mt-0.5" />
+                      <p className="font-serif italic leading-snug">
+                        {settings.professorName} — {settings.academicTitle}
+                      </p>
+                    </div>
                   </motion.div>
                 </div>
               </div>
             </section>
 
-            {/* PUBLICATIONS: ASYMMETRIC EDITORIAL INDEX + 3-TIER HIERARCHY */}
+            {/* PUBLICATIONS — Ocre y Lino Cálido con Textura de Líneas Finitas */}
             <section
               id="publicaciones"
-              className="py-14 sm:py-20 scroll-mt-16"
+              className="py-10 sm:py-20 bg-ochre-editorial scroll-mt-14 md:scroll-mt-4"
             >
               <div className="max-w-6xl mx-auto px-4 sm:px-6">
                 {/* Compact Header Toolbar */}
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-stone-200 mb-8">
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 pb-4 sm:pb-6 border-b border-[#8C6D46]/25 mb-5 sm:mb-8">
                   <div>
-                    <p className="text-xs font-mono uppercase tracking-widest text-[#1E3A8A] mb-2">
-                      Archivo Académico
+                    <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#7C5E18] mb-1.5 sm:mb-2">
+                      <IconPublicaciones className="w-4 h-4 text-[#13244A] shrink-0" />
+                      <span>Revista y Archivo de Cátedra</span>
                     </p>
-                    <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#1A1917]">
+                    <h2 className="font-serif text-2xl sm:text-4xl font-medium tracking-tight text-[#13244A]">
                       Artículos y notas de cátedra
                     </h2>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                  <div className="w-full sm:w-72 lg:w-80">
                     {/* Search Input */}
-                    <div className="relative flex-1 min-w-[200px] sm:w-64">
+                    <div className="relative">
                       <Search className="w-4 h-4 text-[#5E5A52] absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
@@ -593,7 +666,7 @@ const ARCHIVE_PAGE_SIZE = 8;
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Buscar publicación..."
                         aria-label="Buscar publicaciones"
-                        className="w-full min-h-[42px] pl-10 pr-9 text-sm bg-white border border-stone-200 rounded-xl text-[#1A1917] placeholder:text-stone-400 focus:outline-none focus:border-[#1E3A8A]"
+                        className="w-full min-h-[42px] pl-10 pr-9 text-sm bg-white border border-stone-300/80 rounded-xl text-[#1A1917] placeholder:text-stone-400 focus:outline-none focus:border-[#13244A]"
                       />
                       {searchQuery && (
                         <button
@@ -606,75 +679,118 @@ const ARCHIVE_PAGE_SIZE = 8;
                         </button>
                       )}
                     </div>
+                  </div>
+                </div>
 
-                    {/* Mobile/Tablet Filter Drawer Toggle */}
+                {/* Mobile App Category Grid (Zero horizontal scroll — all categories visible at once) */}
+                <div className="lg:hidden mb-5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5E5A52]">
+                      <Layers className="w-3.5 h-3.5 text-[#7C5E18]" />
+                      <span>Áreas temáticas</span>
+                    </span>
+                    {selectedCategory !== 'Todas' && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategory('Todas')}
+                        className="text-[11px] font-semibold text-[#13244A] underline underline-offset-2 cursor-pointer"
+                      >
+                        Ver todas
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setMobileFiltersOpen((v) => !v)}
-                      aria-expanded={mobileFiltersOpen}
-                      className={`lg:hidden min-h-[42px] px-3.5 py-2 text-xs font-medium rounded-xl border transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                        mobileFiltersOpen || activeFilterCount > 0
-                          ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
-                          : 'bg-white text-[#1A1917] border-stone-200'
+                      onClick={() => setSelectedCategory('Todas')}
+                      className={`min-h-[46px] px-2.5 py-2 rounded-xl border text-left transition-all active:scale-[0.98] flex items-center justify-between gap-2 cursor-pointer ${
+                        selectedCategory === 'Todas'
+                          ? 'bg-[#44403C] text-white border-[#292524] shadow-xs'
+                          : 'bg-[#F5F2EB] text-[#44403C] border-stone-300/80 hover:bg-[#ECE8DE]'
                       }`}
                     >
-                      <SlidersHorizontal className="w-3.5 h-3.5" />
-                      <span>
-                        Índice{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                            selectedCategory === 'Todas'
+                              ? 'bg-white/15 text-stone-100'
+                              : 'bg-white text-[#57534E] border border-stone-200/80'
+                          }`}
+                        >
+                          <BookOpen className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="text-xs font-semibold leading-tight">
+                          Todas las áreas
+                        </span>
+                      </span>
+                      <span
+                        className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md shrink-0 ${
+                          selectedCategory === 'Todas'
+                            ? 'bg-white/15 text-white'
+                            : 'bg-white text-[#57534E]'
+                        }`}
+                      >
+                        {publishedArticles.length}
                       </span>
                     </button>
 
-                    {/* View Switcher: Editorial 3-Tier vs Chronological Historical Archive */}
-                    <div
-                      role="tablist"
-                      aria-label="Modo de visualización de publicaciones"
-                      className="inline-flex items-center p-1 bg-stone-200/75 rounded-xl shrink-0"
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={publicationsView === 'editorial'}
-                        onClick={() => setPublicationsView('editorial')}
-                        className={`min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                          publicationsView === 'editorial'
-                            ? 'bg-white text-[#1A1917] shadow-xs'
-                            : 'text-[#5E5A52] hover:text-[#1A1917]'
-                        }`}
-                      >
-                        <LayoutGrid className="w-3.5 h-3.5" />
-                        <span>Portada</span>
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={publicationsView === 'archive'}
-                        onClick={() => setPublicationsView('archive')}
-                        className={`min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-lg transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                          publicationsView === 'archive'
-                            ? 'bg-white text-[#1A1917] shadow-xs'
-                            : 'text-[#5E5A52] hover:text-[#1A1917]'
-                        }`}
-                      >
-                        <List className="w-3.5 h-3.5" />
-                        <span>Archivo</span>
-                      </button>
-                    </div>
+                    {ARTICLE_CATEGORIES.map((cat) => {
+                      const active = selectedCategory === cat;
+                      const count = categoryCounts.get(cat) || 0;
+                      const tone = getCategoryTone(cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setSelectedCategory(cat)}
+                          className={`min-h-[46px] px-2.5 py-2 rounded-xl border text-left transition-all active:scale-[0.98] flex items-center justify-between gap-1.5 cursor-pointer ${
+                            active
+                              ? `${tone.activeBg} shadow-xs`
+                              : `${tone.cardBg} ${tone.rowBorder} ${tone.labelColor}`
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                active
+                                  ? 'bg-white/15 text-white'
+                                  : `${tone.badgeBg} ${tone.iconColor}`
+                              }`}
+                            >
+                              <CategoryIcon category={cat} className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-[11.5px] font-semibold leading-tight line-clamp-2">
+                              {cat}
+                            </span>
+                          </span>
+                          <span
+                            className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md shrink-0 ${
+                              active ? 'bg-white/15 text-white' : tone.countBg
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {/* Active Filter Summary Strip (only when filters are active) */}
                 {activeFilterCount > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-stone-200 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-stone-300/80 text-xs">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[#5E5A52]">
-                      <span className="font-mono uppercase tracking-wider text-[11px]">
+                      <span className="font-semibold text-[#13244A]">
                         Filtros activos:
                       </span>
                       {selectedCategory !== 'Todas' && (
                         <button
                           type="button"
                           onClick={() => setSelectedCategory('Todas')}
-                          className="inline-flex items-center gap-1 font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1.5 font-semibold text-[#13244A] hover:underline cursor-pointer"
                         >
+                          <CategoryIcon category={selectedCategory} className="w-3.5 h-3.5" />
                           <span>{selectedCategory}</span>
                           <X className="w-3 h-3" />
                         </button>
@@ -683,8 +799,9 @@ const ARCHIVE_PAGE_SIZE = 8;
                         <button
                           type="button"
                           onClick={() => setSelectedYear('Todos')}
-                          className="inline-flex items-center gap-1 font-mono font-medium text-[#1E3A8A] hover:underline cursor-pointer tabular-nums"
+                          className="inline-flex items-center gap-1.5 font-semibold text-[#13244A] hover:underline cursor-pointer tabular-nums"
                         >
+                          <Calendar className="w-3.5 h-3.5" />
                           <span>Año {selectedYear}</span>
                           <X className="w-3 h-3" />
                         </button>
@@ -693,9 +810,10 @@ const ARCHIVE_PAGE_SIZE = 8;
                         <button
                           type="button"
                           onClick={() => setSelectedTag(null)}
-                          className="inline-flex items-center gap-1 font-mono font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1.5 font-semibold text-[#7C5E18] hover:underline cursor-pointer"
                         >
-                          <span>#{selectedTag}</span>
+                          <Tag className="w-3 h-3" />
+                          <span>{formatTagLabel(selectedTag)}</span>
                           <X className="w-3 h-3" />
                         </button>
                       )}
@@ -703,8 +821,9 @@ const ARCHIVE_PAGE_SIZE = 8;
                         <button
                           type="button"
                           onClick={() => setSearchQuery('')}
-                          className="inline-flex items-center gap-1 font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1.5 font-semibold text-[#13244A] hover:underline cursor-pointer"
                         >
+                          <Search className="w-3 h-3" />
                           <span>“{searchQuery.trim()}”</span>
                           <X className="w-3 h-3" />
                         </button>
@@ -722,65 +841,76 @@ const ARCHIVE_PAGE_SIZE = 8;
                 )}
 
                 {/* Asymmetric 12-Col Catalog Layout: Detached Filter Panel + 3-Tier Publications Stream */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-                  {/* LEFT EDITORIAL FILTER PANEL (Detached surface with clear 3-level hierarchy) */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-start">
+                  {/* LEFT EDITORIAL FILTER PANEL */}
                   <aside
                     aria-label="Filtros y exploración de publicaciones"
-                    className={`${
-                      mobileFiltersOpen ? 'block' : 'hidden'
-                    } lg:block lg:col-span-4 xl:col-span-3 lg:sticky lg:top-24`}
+                    className="hidden lg:block lg:col-span-4 xl:col-span-3 lg:sticky lg:top-6"
                   >
-                    <div className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6">
+                    <div className="bg-white border border-stone-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-5 sm:space-y-6">
                       {/* Panel Functional Header */}
                       <div className="pb-4 border-b border-stone-200">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-mono uppercase tracking-widest text-[#1E3A8A] font-semibold">
-                            Filtros del archivo
+                          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#13244A]">
+                            <SlidersHorizontal className="w-3.5 h-3.5 text-[#7C5E18]" />
+                            <span>Explorar archivo</span>
                           </span>
-                          <span className="text-[11px] font-mono text-[#5E5A52] tabular-nums bg-[#F8F6F1] px-2 py-0.5 rounded-md border border-stone-200/80">
+                          <span className="text-xs font-semibold text-[#13244A] tabular-nums bg-[#F3EFE6] border border-[#9A7B2C]/25 px-2.5 py-0.5 rounded-md">
                             {filteredPublished.length}{' '}
-                            {filteredPublished.length === 1 ? 'resultado' : 'resultados'}
+                            {filteredPublished.length === 1 ? 'texto' : 'textos'}
                           </span>
                         </div>
                         <p className="text-xs text-[#5E5A52] mt-2 leading-relaxed">
-                          Acota los artículos y notas de cátedra combinando área, año de publicación o etiquetas temáticas.
+                          Combina área, año o eje temático para acotar las lecturas de cátedra.
                         </p>
                       </div>
 
-                      {/* 01. Primary Filter: Categories */}
+                      {/* Primary Filter: Color-Differentiated Thematic Areas */}
                       <div>
-                        <div className="flex items-baseline justify-between mb-2.5">
-                          <h3 className="text-[11px] font-mono uppercase tracking-widest text-[#1A1917] font-semibold">
-                            01 · Área temática
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1A1917]">
+                            <Layers className="w-3.5 h-3.5 text-[#7C5E18]" />
+                            <span>Áreas temáticas</span>
                           </h3>
                           {selectedCategory !== 'Todas' && (
                             <button
                               type="button"
                               onClick={() => setSelectedCategory('Todas')}
-                              className="text-[11px] font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+                              className="text-xs font-semibold text-[#1E3A8A] hover:underline cursor-pointer"
                             >
                               Ver todas
                             </button>
                           )}
                         </div>
 
-                        <ul className="space-y-1">
+                        <ul className="space-y-2">
                           <li>
                             <button
                               type="button"
                               onClick={() => setSelectedCategory('Todas')}
-                              className={`w-full min-h-[38px] py-2 px-3 flex items-center justify-between gap-2 text-left text-sm rounded-lg transition-colors cursor-pointer ${
+                              className={`w-full min-h-[42px] py-2 px-3 flex items-center justify-between gap-2 text-left text-sm rounded-xl border transition-all duration-150 cursor-pointer ${
                                 selectedCategory === 'Todas'
-                                  ? 'bg-[#1E3A8A]/8 text-[#1E3A8A] font-semibold border-l-2 border-[#1E3A8A]'
-                                  : 'text-[#5E5A52] hover:bg-[#F8F6F1] hover:text-[#1A1917]'
+                                  ? 'bg-[#44403C] text-white border-[#292524] font-semibold shadow-xs'
+                                  : 'bg-[#F5F2EB] text-[#44403C] border-stone-300/80 hover:border-stone-500 hover:bg-[#ECE8DE]'
                               }`}
                             >
-                              <span>Todas las áreas</span>
+                              <span className="inline-flex items-center gap-2.5 truncate">
+                                <span
+                                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                    selectedCategory === 'Todas'
+                                      ? 'bg-white/15 text-stone-100'
+                                      : 'bg-white text-[#57534E] border border-stone-200'
+                                  }`}
+                                >
+                                  <BookOpen className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="truncate">Todas las áreas</span>
+                              </span>
                               <span
-                                className={`font-mono text-xs tabular-nums px-1.5 py-0.5 rounded ${
+                                className={`text-xs tabular-nums px-2 py-0.5 rounded-md font-semibold ${
                                   selectedCategory === 'Todas'
-                                    ? 'bg-white text-[#1E3A8A]'
-                                    : 'text-[#5E5A52]'
+                                    ? 'bg-white/15 text-white'
+                                    : 'bg-white text-[#57534E]'
                                 }`}
                               >
                                 {publishedArticles.length}
@@ -790,23 +920,33 @@ const ARCHIVE_PAGE_SIZE = 8;
                           {ARTICLE_CATEGORIES.map((cat) => {
                             const active = selectedCategory === cat;
                             const count = categoryCounts.get(cat) || 0;
+                            const tone = getCategoryTone(cat);
                             return (
                               <li key={cat}>
                                 <button
                                   type="button"
                                   onClick={() => setSelectedCategory(cat)}
-                                  className={`w-full min-h-[38px] py-2 px-3 flex items-center justify-between gap-2 text-left text-sm rounded-lg transition-colors cursor-pointer ${
+                                  className={`w-full min-h-[42px] py-2 px-3 flex items-center justify-between gap-2 text-left text-sm rounded-xl border transition-all duration-150 cursor-pointer ${
                                     active
-                                      ? 'bg-[#1E3A8A]/8 text-[#1E3A8A] font-semibold border-l-2 border-[#1E3A8A]'
-                                      : 'text-[#5E5A52] hover:bg-[#F8F6F1] hover:text-[#1A1917]'
+                                      ? `${tone.activeBg} font-semibold shadow-xs`
+                                      : `${tone.rowTint} ${tone.rowBorder} ${tone.labelColor} font-medium`
                                   }`}
                                 >
-                                  <span className="truncate">{cat}</span>
+                                  <span className="inline-flex items-center gap-2.5 truncate">
+                                    <span
+                                      className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                        active
+                                          ? 'bg-white/15 text-white'
+                                          : `${tone.badgeBg} ${tone.iconColor}`
+                                      }`}
+                                    >
+                                      <CategoryIcon category={cat} className="w-3.5 h-3.5" />
+                                    </span>
+                                    <span className="truncate">{cat}</span>
+                                  </span>
                                   <span
-                                    className={`font-mono text-xs tabular-nums shrink-0 px-1.5 py-0.5 rounded ${
-                                      active
-                                        ? 'bg-white text-[#1E3A8A]'
-                                        : 'text-[#5E5A52]'
+                                    className={`text-xs tabular-nums px-2 py-0.5 rounded-md font-semibold shrink-0 ${
+                                      active ? 'bg-white/15 text-white' : tone.countBg
                                     }`}
                                   >
                                     {count}
@@ -818,19 +958,19 @@ const ARCHIVE_PAGE_SIZE = 8;
                         </ul>
                       </div>
 
-                      {/* 02. Secondary Filter: Chronology by Year */}
+                      {/* Secondary Filter: Chronology by Year */}
                       {availableYears.length > 0 && (
                         <div className="pt-5 border-t border-stone-200">
-                          <div className="flex items-baseline justify-between mb-2.5">
-                            <h3 className="text-[11px] font-mono uppercase tracking-widest text-[#1A1917] font-semibold inline-flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5 text-[#1E3A8A]" />
-                              <span>02 · Año</span>
+                          <div className="flex items-center justify-between mb-2.5">
+                            <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1A1917]">
+                              <Calendar className="w-3.5 h-3.5 text-[#7C5E18]" />
+                              <span>Año de edición</span>
                             </h3>
                             {selectedYear !== 'Todos' && (
                               <button
                                 type="button"
                                 onClick={() => setSelectedYear('Todos')}
-                                className="text-[11px] font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+                                className="text-xs font-medium text-[#1E3A8A] hover:underline cursor-pointer"
                               >
                                 Todos
                               </button>
@@ -841,14 +981,14 @@ const ARCHIVE_PAGE_SIZE = 8;
                             <button
                               type="button"
                               onClick={() => setSelectedYear('Todos')}
-                              className={`min-h-[36px] px-2.5 py-1.5 text-xs font-mono flex items-center justify-between rounded-lg border transition-colors cursor-pointer ${
+                              className={`min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center justify-between rounded-lg border transition-colors cursor-pointer ${
                                 selectedYear === 'Todos'
-                                  ? 'bg-[#1A1917] text-white border-[#1A1917]'
+                                  ? 'bg-[#13244A] text-white border-[#13244A]'
                                   : 'bg-[#F8F6F1] text-[#5E5A52] border-stone-200 hover:border-stone-300 hover:text-[#1A1917]'
                               }`}
                             >
                               <span>Todos</span>
-                              <span className="tabular-nums opacity-85">{publishedArticles.length}</span>
+                              <span className="tabular-nums opacity-80">{publishedArticles.length}</span>
                             </button>
                             {availableYears.map(({ year, count }) => {
                               const active = selectedYear === year;
@@ -861,9 +1001,9 @@ const ARCHIVE_PAGE_SIZE = 8;
                                       prev === year ? 'Todos' : year
                                     )
                                   }
-                                  className={`min-h-[36px] px-2.5 py-1.5 text-xs font-mono flex items-center justify-between rounded-lg border transition-colors cursor-pointer ${
+                                  className={`min-h-[36px] px-2.5 py-1.5 text-xs font-medium flex items-center justify-between rounded-lg border transition-colors cursor-pointer ${
                                     active
-                                      ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
+                                      ? 'bg-[#13244A] text-white border-[#13244A]'
                                       : 'bg-[#F8F6F1] text-[#5E5A52] border-stone-200 hover:border-stone-300 hover:text-[#1A1917]'
                                   }`}
                                 >
@@ -876,18 +1016,19 @@ const ARCHIVE_PAGE_SIZE = 8;
                         </div>
                       )}
 
-                      {/* 03. Tertiary Filter: Thematic Tags */}
+                      {/* Tertiary Filter: Compact Top Tags with Dynamic Expand */}
                       {availableTags.length > 0 && (
                         <div className="pt-5 border-t border-stone-200">
-                          <div className="flex items-baseline justify-between mb-2.5">
-                            <h3 className="text-[11px] font-mono uppercase tracking-widest text-[#1A1917] font-semibold">
-                              03 · Etiquetas temáticas
+                          <div className="flex items-center justify-between mb-2.5">
+                            <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1A1917]">
+                              <Tag className="w-3.5 h-3.5 text-[#7C5E18]" />
+                              <span>Etiquetas clave</span>
                             </h3>
                             {selectedTag && (
                               <button
                                 type="button"
                                 onClick={() => setSelectedTag(null)}
-                                className="text-[11px] font-medium text-[#1E3A8A] hover:underline cursor-pointer"
+                                className="text-xs font-medium text-[#1E3A8A] hover:underline cursor-pointer"
                               >
                                 Limpiar
                               </button>
@@ -895,7 +1036,7 @@ const ARCHIVE_PAGE_SIZE = 8;
                           </div>
 
                           <div className="flex flex-wrap gap-1.5">
-                            {availableTags.map((tag) => {
+                            {visibleTags.map((tag) => {
                               const isActive =
                                 selectedTag?.toLowerCase() === tag.toLowerCase();
                               return (
@@ -909,17 +1050,39 @@ const ARCHIVE_PAGE_SIZE = 8;
                                         : tag
                                     )
                                   }
-                                  className={`text-[11px] font-mono px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
+                                  className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                                     isActive
-                                      ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] font-medium'
-                                      : 'bg-[#F8F6F1] text-[#5E5A52] border-stone-200 hover:border-[#1E3A8A]/40 hover:text-[#1A1917]'
+                                      ? 'bg-[#13244A] text-white border-[#B6913E] font-medium'
+                                      : 'bg-[#F8F6F1] text-[#5E5A52] border-stone-200 hover:border-[#9A7B2C]/50 hover:text-[#1A1917]'
                                   }`}
                                 >
-                                  #{tag}
+                                  {formatTagLabel(tag)}
                                 </button>
                               );
                             })}
                           </div>
+
+                          {availableTags.length > TOP_TAGS_LIMIT && (
+                            <button
+                              type="button"
+                              onClick={() => setShowAllTags((prev) => !prev)}
+                              className="mt-3 w-full min-h-[34px] px-3 py-1.5 text-xs font-semibold text-[#7C5E18] bg-[#9A7B2C]/[0.10] hover:bg-[#9A7B2C]/[0.18] rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              {showAllTags ? (
+                                <>
+                                  <span>Mostrar menos etiquetas</span>
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </>
+                              ) : (
+                                <>
+                                  <span>
+                                    Ver todas las etiquetas (+{availableTags.length - TOP_TAGS_LIMIT})
+                                  </span>
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </>
+                              )}
+                            </button>
+                          )}
                         </div>
                       )}
 
@@ -937,10 +1100,10 @@ const ARCHIVE_PAGE_SIZE = 8;
                     </div>
                   </aside>
 
-                  {/* RIGHT MAIN PUBLICATION STREAM (3-Tier Editorial Hierarchy) */}
+                  {/* RIGHT MAIN PUBLICATION STREAM (3-Tier Editorial Hierarchy + Compact Mobile App Rows) */}
                   <div className="lg:col-span-8 xl:col-span-9 min-w-0">
                     {filteredPublished.length === 0 ? (
-                      <div className="bg-white border border-stone-200 rounded-2xl p-10 text-center">
+                      <div className="bg-white border border-stone-200 rounded-2xl p-8 sm:p-10 text-center">
                         <p className="font-serif text-xl text-[#1A1917] mb-2">
                           No se encontraron artículos con esos filtros
                         </p>
@@ -950,260 +1113,293 @@ const ARCHIVE_PAGE_SIZE = 8;
                         <button
                           type="button"
                           onClick={clearAllFilters}
-                          className="min-h-[44px] px-5 py-2 text-sm font-medium bg-[#1E3A8A] text-white rounded-lg cursor-pointer"
+                          className="min-h-[44px] px-5 py-2 text-sm font-medium bg-[#13244A] text-white rounded-lg cursor-pointer"
                         >
                           Restablecer filtros
                         </button>
                       </div>
                     ) : (
-                      <div className="space-y-10">
-                        {/* TIER 1: LATEST / FLAGSHIP MONOGRAPH (Distinct Elevated Hierarchy) */}
-                        {leadArticle && (
-                          <motion.article
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.25 }}
-                            className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-xs"
-                          >
-                            {/* Editorial Masthead Bar separating latest publication */}
-                            <div className="px-5 sm:px-7 py-3 bg-[#1E3A8A]/[0.04] border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
-                              <div className="inline-flex items-center gap-2">
-                                <span
-                                  className="w-2 h-2 rounded-full bg-[#1E3A8A]"
-                                  aria-hidden="true"
-                                />
-                                <span className="text-[11px] font-mono uppercase tracking-widest text-[#1E3A8A] font-semibold">
-                                  {leadArticle.featured
-                                    ? 'Publicación destacada · Última edición'
-                                    : 'Última publicación'}
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono text-[#5E5A52] tabular-nums">
-                                {leadArticle.institution && (
-                                  <>
-                                    <span>{leadArticle.institution}</span>
-                                    <span aria-hidden="true">·</span>
-                                  </>
-                                )}
-                                <span>{leadArticle.publishedAt}</span>
-                                <span aria-hidden="true">·</span>
-                                <span>{leadArticle.readingMinutes} min de lectura</span>
-                              </div>
-                            </div>
-
-                            <div className="p-5 sm:p-7 flow-root">
-                              {leadArticle.coverImage && !brokenImages[leadArticle.id] && (
-                                <div
-                                  onClick={() => setOpenArticle(leadArticle)}
-                                  className="w-full md:w-[45%] md:float-right md:ml-7 mb-5 md:mb-3 aspect-[4/3] rounded-xl bg-stone-200 overflow-hidden border border-stone-200 cursor-pointer"
-                                >
-                                  <img
-                                    src={leadArticle.coverImage}
-                                    alt={leadArticle.title}
-                                    referrerPolicy="no-referrer"
-                                    onError={() =>
-                                      setBrokenImages((prev) => ({
-                                        ...prev,
-                                        [leadArticle.id]: true,
-                                      }))
-                                    }
-                                    className="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-300"
-                                  />
-                                </div>
-                              )}
-
-                              <div>
-                                <p className="text-xs font-mono uppercase tracking-wider text-[#1E3A8A] font-medium mb-2.5">
-                                  {leadArticle.category}
-                                </p>
-
-                                <h3
-                                  onClick={() => setOpenArticle(leadArticle)}
-                                  className="font-serif text-2xl sm:text-[28px] font-medium leading-[1.16] text-[#1A1917] mb-3 cursor-pointer hover:text-[#1E3A8A] transition-colors"
-                                >
-                                  {leadArticle.title}
-                                </h3>
-
-                                {leadArticle.subtitle && (
-                                  <p className="text-sm sm:text-base text-[#1A1917]/80 leading-relaxed mb-3">
-                                    {leadArticle.subtitle}
-                                  </p>
-                                )}
-
-                                <p className="text-sm text-[#5E5A52] leading-relaxed">
-                                  {leadArticle.excerpt}
-                                </p>
-                              </div>
-
-                              <div className="clear-both pt-5 mt-5 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                {leadArticle.tags.length > 0 ? (
-                                  <div className="text-xs font-mono text-[#5E5A52] flex flex-wrap gap-x-3 gap-y-1">
-                                    {leadArticle.tags.map((t) => (
-                                      <button
-                                        key={t}
-                                        type="button"
-                                        onClick={() => setSelectedTag(t.toLowerCase())}
-                                        className="hover:text-[#1E3A8A] cursor-pointer"
-                                      >
-                                        #{t}
-                                      </button>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <span />
-                                )}
-
-                                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => setOpenArticle(leadArticle)}
-                                    className="min-h-[44px] px-5 py-2 text-xs font-semibold bg-[#1E3A8A] text-white rounded-xl hover:bg-[#172E6E] transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                                  >
-                                    <span>Leer publicación completa</span>
-                                    <ArrowRight className="w-3.5 h-3.5" />
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleShareCard(leadArticle)}
-                                    className="min-h-[44px] px-4 py-2 text-xs font-medium bg-[#F8F6F1] border border-stone-200 text-[#1A1917] rounded-xl hover:border-stone-400 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                                  >
-                                    {copiedSlug === leadArticle.slug ? (
-                                      <>
-                                        <Check className="w-3.5 h-3.5 text-emerald-700" />
-                                        <span>Copiado</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Share2 className="w-3.5 h-3.5" />
-                                        <span>Compartir</span>
-                                      </>
-                                    )}
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          </motion.article>
-                        )}
-
-                        {/* TIER 2: FEATURED PAIR (2-Column Editorial Grid) */}
-                        {featuredPair.length > 0 && (
-                          <div className="space-y-4">
-                            {leadArticle && (
-                              <div className="flex items-center justify-between border-b border-stone-200 pb-2">
-                                <p className="text-xs font-mono uppercase tracking-widest text-[#5E5A52]">
-                                  Publicaciones anteriores
-                                </p>
-                              </div>
-                            )}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                              {featuredPair.map((art) => (
+                      <div className="space-y-6 sm:space-y-10">
+                        {/* TIER 1: LATEST / FLAGSHIP MONOGRAPH */}
+                        {leadArticle &&
+                          (() => {
+                            const leadTone = getCategoryTone(leadArticle.category);
+                            return (
                               <motion.article
-                                key={art.id}
                                 initial={{ opacity: 0, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.22 }}
-                                className="bg-white border border-stone-200 rounded-2xl overflow-hidden flex flex-col justify-between"
+                                transition={{ duration: 0.25 }}
+                                className={`${leadTone.cardBg} border ${leadTone.cardBorder} rounded-2xl overflow-hidden shadow-xs transition-colors`}
                               >
-                                {art.coverImage && !brokenImages[art.id] && (
-                                  <div
-                                    onClick={() => setOpenArticle(art)}
-                                    className="aspect-[16/10] w-full bg-stone-200 overflow-hidden cursor-pointer"
-                                  >
-                                    <img
-                                      src={art.coverImage}
-                                      alt={art.title}
-                                      referrerPolicy="no-referrer"
-                                      onError={() =>
-                                        setBrokenImages((prev) => ({
-                                          ...prev,
-                                          [art.id]: true,
-                                        }))
-                                      }
-                                      className="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-300"
+                                {/* Strong Per-Category Masthead Bar */}
+                                <div
+                                  className={`px-4 sm:px-7 py-3 sm:py-3.5 ${leadTone.mastheadBg} text-[#F8F6F1] flex flex-wrap items-center justify-between gap-2 transition-colors duration-200`}
+                                >
+                                  <div className="inline-flex items-center gap-2">
+                                    <Award
+                                      className={`w-4 h-4 ${leadTone.mastheadAccentText} shrink-0`}
                                     />
+                                    <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-white">
+                                      {leadArticle.featured
+                                        ? 'Publicación destacada · Última edición'
+                                        : 'Última publicación'}
+                                    </span>
                                   </div>
-                                )}
+                                  <div
+                                    className={`flex flex-wrap items-center gap-x-3 sm:gap-x-4 gap-y-1 text-[11px] sm:text-xs ${leadTone.mastheadMetaText}`}
+                                  >
+                                    {leadArticle.institution && (
+                                      <span className="hidden sm:inline-flex items-center gap-1.5">
+                                        <Building2
+                                          className={`w-3.5 h-3.5 ${leadTone.mastheadAccentText}`}
+                                        />
+                                        <span>{leadArticle.institution}</span>
+                                      </span>
+                                    )}
+                                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                                      <Calendar
+                                        className={`w-3.5 h-3.5 ${leadTone.mastheadAccentText}`}
+                                      />
+                                      <span>{formatAcademicDate(leadArticle.publishedAt)}</span>
+                                    </span>
+                                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                                      <Clock
+                                        className={`w-3.5 h-3.5 ${leadTone.mastheadAccentText}`}
+                                      />
+                                      <span>{leadArticle.readingMinutes} min</span>
+                                    </span>
+                                  </div>
+                                </div>
 
-                                <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                                  <div>
-                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[#5E5A52] mb-2">
-                                      <span className="text-[#1E3A8A] font-medium">
-                                        {art.category}
-                                      </span>
-                                      <span aria-hidden="true">·</span>
-                                      <span className="tabular-nums">{art.publishedAt}</span>
-                                      <span aria-hidden="true">·</span>
-                                      <span className="tabular-nums">
-                                        {art.readingMinutes} min
-                                      </span>
+                                <div className="p-4 sm:p-7 flow-root">
+                                  {leadArticle.coverImage && !brokenImages[leadArticle.id] && (
+                                    <div
+                                      onClick={() => setOpenArticle(leadArticle)}
+                                      className="w-full md:w-[45%] md:float-right md:ml-7 mb-3.5 md:mb-3 aspect-[16/9] md:aspect-[4/3] rounded-xl bg-stone-200 overflow-hidden border border-stone-300/60 cursor-pointer"
+                                    >
+                                      <img
+                                        src={leadArticle.coverImage}
+                                        alt={leadArticle.title}
+                                        referrerPolicy="no-referrer"
+                                        onError={() =>
+                                          setBrokenImages((prev) => ({
+                                            ...prev,
+                                            [leadArticle.id]: true,
+                                          }))
+                                        }
+                                        className="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-300"
+                                      />
                                     </div>
+                                  )}
+
+                                  <div>
+                                    <p
+                                      className={`inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider mb-2 ${leadTone.labelColor}`}
+                                    >
+                                      <CategoryIcon
+                                        category={leadArticle.category}
+                                        className={`w-3.5 h-3.5 ${leadTone.iconColor}`}
+                                      />
+                                      <span>{leadArticle.category}</span>
+                                    </p>
 
                                     <h3
-                                      onClick={() => setOpenArticle(art)}
-                                      className="font-serif text-xl font-medium leading-snug text-[#1A1917] mb-2 cursor-pointer hover:text-[#1E3A8A] transition-colors"
+                                      onClick={() => setOpenArticle(leadArticle)}
+                                      className="font-serif text-xl sm:text-[28px] font-medium leading-[1.18] text-[#1A1917] mb-2 sm:mb-3 cursor-pointer hover:text-[#13244A] transition-colors"
                                     >
-                                      {art.title}
+                                      {leadArticle.title}
                                     </h3>
 
-                                    <p className="text-sm text-[#5E5A52] leading-relaxed line-clamp-2">
-                                      {art.excerpt}
+                                    <p className="text-xs sm:text-sm text-[#5E5A52] leading-relaxed">
+                                      {formatCompactExcerpt(
+                                        leadArticle.excerpt || leadArticle.subtitle || '',
+                                        105
+                                      )}
                                     </p>
                                   </div>
 
-                                  <div className="pt-4 border-t border-stone-200 flex items-center justify-between gap-2">
-                                    <span className="text-xs text-[#5E5A52] truncate">
-                                      {art.institution || art.authorName}
-                                    </span>
-                                    <div className="flex items-center gap-2 shrink-0">
+                                  <div className="clear-both pt-3.5 sm:pt-5 mt-3.5 sm:mt-5 border-t border-stone-300/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                                    {leadArticle.tags.length > 0 ? (
+                                      <div className="hidden sm:flex text-xs text-[#5E5A52] flex-wrap items-center gap-x-3 gap-y-1.5">
+                                        <Tag className="w-3.5 h-3.5 text-[#7C5E18] shrink-0" />
+                                        {leadArticle.tags.map((t) => (
+                                          <button
+                                            key={t}
+                                            type="button"
+                                            onClick={() => setSelectedTag(t.toLowerCase())}
+                                            className="hover:text-[#13244A] hover:underline underline-offset-4 cursor-pointer"
+                                          >
+                                            {formatTagLabel(t)}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <span className="hidden sm:inline" />
+                                    )}
+
+                                    <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
                                       <button
                                         type="button"
-                                        onClick={() => handleShareCard(art)}
-                                        className="min-h-[38px] px-2.5 py-1.5 text-xs bg-stone-100 text-[#1A1917] rounded-lg hover:bg-stone-200 transition-colors cursor-pointer"
-                                        aria-label={`Compartir ${art.title}`}
+                                        onClick={() => setOpenArticle(leadArticle)}
+                                        className="flex-1 sm:flex-initial min-h-[44px] px-4 sm:px-5 py-2 text-xs font-semibold bg-[#13244A] text-white border border-[#B6913E]/55 rounded-xl hover:bg-[#1E3A8A] hover:scale-[1.02] active:scale-[0.98] transition-all duration-150 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                                       >
-                                        {copiedSlug === art.slug ? (
-                                          <Check className="w-3.5 h-3.5 text-emerald-700" />
-                                        ) : (
-                                          <Share2 className="w-3.5 h-3.5" />
-                                        )}
+                                        <span>Leer publicación completa</span>
+                                        <ArrowRight className="w-3.5 h-3.5 text-[#E6C875]" />
                                       </button>
+
                                       <button
                                         type="button"
-                                        onClick={() => setOpenArticle(art)}
-                                        className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-[#1E3A8A] bg-[#1E3A8A]/8 rounded-lg hover:bg-[#1E3A8A] hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                        onClick={() => handleShareCard(leadArticle)}
+                                        className="min-h-[44px] px-3.5 sm:px-4 py-2 text-xs font-medium bg-white/85 border border-stone-300/70 text-[#1A1917] rounded-xl hover:bg-white hover:border-[#9A7B2C] transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                        aria-label={`Compartir ${leadArticle.title}`}
                                       >
-                                        <span>Leer</span>
-                                        <ArrowRight className="w-3.5 h-3.5" />
+                                        {copiedSlug === leadArticle.slug ? (
+                                          <>
+                                            <Check className="w-3.5 h-3.5 text-emerald-700" />
+                                            <span className="hidden sm:inline">Copiado</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Share2 className="w-3.5 h-3.5" />
+                                            <span className="hidden sm:inline">Compartir</span>
+                                          </>
+                                        )}
                                       </button>
                                     </div>
                                   </div>
                                 </div>
                               </motion.article>
-                              ))}
+                            );
+                          })()}
+
+                        {/* TIER 2: FEATURED PAIR (Secondary 2-col cards — noticeably smaller than Lead, above Compact List) */}
+                        {featuredPair.length > 0 && (
+                          <div className="space-y-2.5 sm:space-y-3">
+                            {leadArticle && (
+                              <div className="flex items-center justify-between border-b border-stone-300/75 pb-1.5">
+                                <p className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#5E5A52]">
+                                  <BookOpen className="w-3.5 h-3.5 text-[#7C5E18]" />
+                                  <span>Publicaciones recientes</span>
+                                </p>
+                              </div>
+                            )}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                              {featuredPair.map((art) => {
+                                const tone = getCategoryTone(art.category);
+                                return (
+                                  <motion.article
+                                    key={art.id}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.22 }}
+                                    onClick={() => setOpenArticle(art)}
+                                    className={`${tone.cardBg} border ${tone.cardBorder} rounded-xl overflow-hidden flex flex-col justify-between transition-colors cursor-pointer`}
+                                  >
+                                    {art.coverImage && !brokenImages[art.id] && (
+                                      <div className="w-full aspect-[16/7] sm:aspect-[16/8] bg-stone-200 overflow-hidden shrink-0">
+                                        <img
+                                          src={art.coverImage}
+                                          alt={art.title}
+                                          referrerPolicy="no-referrer"
+                                          onError={() =>
+                                            setBrokenImages((prev) => ({
+                                              ...prev,
+                                              [art.id]: true,
+                                            }))
+                                          }
+                                          className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-300"
+                                        />
+                                      </div>
+                                    )}
+
+                                    <div className="min-w-0 flex-1 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+                                      <div>
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#5E5A52] mb-1">
+                                          <span
+                                            className={`inline-flex items-center gap-1 font-semibold ${tone.labelColor}`}
+                                          >
+                                            <CategoryIcon
+                                              category={art.category}
+                                              className={`w-3 h-3 ${tone.iconColor}`}
+                                            />
+                                            <span>{art.category}</span>
+                                          </span>
+                                          <span className="hidden sm:inline-flex items-center gap-1 tabular-nums">
+                                            <Calendar className="w-2.5 h-2.5" />
+                                            <span>{formatAcademicDate(art.publishedAt)}</span>
+                                          </span>
+                                          <span className="inline-flex items-center gap-1 tabular-nums">
+                                            <Clock className="w-2.5 h-2.5" />
+                                            <span>{art.readingMinutes} min</span>
+                                          </span>
+                                        </div>
+
+                                        <h3 className="font-serif text-[15px] sm:text-[17px] font-medium leading-snug text-[#1A1917] mb-1 line-clamp-2 hover:text-[#13244A] transition-colors">
+                                          {art.title}
+                                        </h3>
+
+                                        <p className="text-xs text-[#5E5A52] leading-relaxed line-clamp-2">
+                                          {formatCompactExcerpt(art.excerpt, 72)}
+                                        </p>
+                                      </div>
+
+                                      <div className="flex pt-2.5 border-t border-stone-300/45 items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-1 text-[11px] text-[#5E5A52] truncate">
+                                          <Building2 className="w-3 h-3 text-[#7C5E18] shrink-0" />
+                                          <span className="truncate">{art.institution || art.authorName}</span>
+                                        </span>
+                                        <div
+                                          className="flex items-center gap-1.5 shrink-0"
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() => handleShareCard(art)}
+                                            className="min-h-[32px] px-2 py-1 text-[11px] bg-white/85 border border-stone-300/60 text-[#1A1917] rounded-md hover:bg-white transition-colors cursor-pointer"
+                                            aria-label={`Compartir ${art.title}`}
+                                          >
+                                            {copiedSlug === art.slug ? (
+                                              <Check className="w-3 h-3 text-emerald-700" />
+                                            ) : (
+                                              <Share2 className="w-3 h-3" />
+                                            )}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setOpenArticle(art)}
+                                            className="min-h-[32px] px-3 py-1 text-[11px] font-semibold text-[#13244A] bg-white/85 border border-stone-300/60 rounded-md hover:bg-[#13244A] hover:text-white hover:border-[#13244A] transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                          >
+                                            <span>Leer</span>
+                                            <ArrowRight className="w-3 h-3" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </motion.article>
+                                );
+                              })}
                             </div>
                           </div>
                         )}
 
-                        {/* TIER 3: COMPACT INDEX LIST (High-Scannability Editorial Digest) */}
+                        {/* TIER 3: COMPACT INDEX LIST (Secondary low-profile cards: ~1/3 photo left, ~2/3 text right) */}
                         {compactArticles.length > 0 && (
-                          <div className="pt-2">
-                            <p className="text-xs font-mono uppercase tracking-widest text-[#5E5A52] mb-3">
-                              Más lecturas en esta selección
+                          <div className="pt-1 sm:pt-2">
+                            <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#5E5A52] mb-2 sm:mb-2.5">
+                              <ScrollText className="w-3.5 h-3.5 text-[#7C5E18]" />
+                              <span>Más lecturas en esta selección</span>
                             </p>
-                            <div className="border-y border-stone-200 divide-y divide-stone-200">
-                              {compactArticles.map((art) => (
-                                <article
-                                  key={art.id}
-                                  className="group py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                                >
-                                  <div className="flex items-start gap-4 min-w-0 flex-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => setOpenArticle(art)}
-                                      aria-label={`Abrir ${art.title}`}
-                                      className="w-16 h-16 shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-100 cursor-pointer"
-                                    >
+                            <div className="space-y-2 sm:space-y-2.5">
+                              {compactArticles.map((art) => {
+                                const tone = getCategoryTone(art.category);
+                                return (
+                                  <article
+                                    key={art.id}
+                                    onClick={() => setOpenArticle(art)}
+                                    className={`group ${tone.cardBg} border ${tone.cardBorder} rounded-xl overflow-hidden grid grid-cols-12 items-stretch transition-colors cursor-pointer`}
+                                  >
+                                    {/* Left ~1/3: Low-height Cover Photo */}
+                                    <div className="relative col-span-4 bg-stone-200 overflow-hidden min-h-[86px] sm:min-h-[108px]">
                                       {art.coverImage && !brokenImages[`compact-${art.id}`] ? (
                                         <img
                                           src={art.coverImage}
@@ -1215,205 +1411,95 @@ const ARCHIVE_PAGE_SIZE = 8;
                                               [`compact-${art.id}`]: true,
                                             }))
                                           }
-                                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                         />
                                       ) : (
-                                        <div className="w-full h-full flex items-center justify-center bg-[#EDE9E0]">
-                                          <BookOpen className="w-4 h-4 text-[#1E3A8A]" />
+                                        <div className="absolute inset-0 w-full h-full flex items-center justify-center bg-white/60">
+                                          <BookOpen className="w-5 h-5 text-[#13244A]" />
                                         </div>
                                       )}
-                                    </button>
+                                    </div>
 
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[#5E5A52] mb-1">
-                                        <span className="text-[#1E3A8A] font-medium">
-                                          {art.category}
-                                        </span>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="tabular-nums">{art.publishedAt}</span>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="tabular-nums">
-                                          {art.readingMinutes} min
-                                        </span>
+                                    {/* Right ~2/3: Expanded Space for Title, Excerpt & Actions */}
+                                    <div className="col-span-8 px-3 py-2 sm:px-4 sm:py-2.5 flex flex-col justify-between gap-1.5 min-w-0">
+                                      <div>
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] sm:text-[11px] text-[#5E5A52] mb-0.5">
+                                          <span
+                                            className={`inline-flex items-center gap-1 font-semibold ${tone.labelColor}`}
+                                          >
+                                            <CategoryIcon
+                                              category={art.category}
+                                              className={`w-3 h-3 ${tone.iconColor}`}
+                                            />
+                                            <span>{art.category}</span>
+                                          </span>
+                                          <span className="hidden md:inline-flex items-center gap-1 tabular-nums">
+                                            <Calendar className="w-2.5 h-2.5" />
+                                            <span>{formatAcademicDate(art.publishedAt)}</span>
+                                          </span>
+                                          <span className="inline-flex items-center gap-1 tabular-nums">
+                                            <Clock className="w-2.5 h-2.5" />
+                                            <span>{art.readingMinutes} min</span>
+                                          </span>
+                                        </div>
+
+                                        <h4 className="font-serif text-[13.5px] sm:text-base font-medium leading-snug text-[#1A1917] group-hover:text-[#13244A] transition-colors line-clamp-1">
+                                          {art.title}
+                                        </h4>
+
+                                        <p className="hidden sm:block text-xs text-[#5E5A52] leading-snug line-clamp-1 mt-0.5">
+                                          {formatCompactExcerpt(art.excerpt, 84)}
+                                        </p>
                                       </div>
 
-                                      <h4
-                                        onClick={() => setOpenArticle(art)}
-                                        className="font-serif text-lg font-medium text-[#1A1917] hover:text-[#1E3A8A] transition-colors cursor-pointer"
-                                      >
-                                        {art.title}
-                                      </h4>
+                                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-stone-300/45">
+                                        <span className="inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] text-[#5E5A52] truncate">
+                                          <Building2 className="hidden sm:inline w-3 h-3 text-[#7C5E18] shrink-0" />
+                                          <span className="truncate">
+                                            {art.institution || art.authorName}
+                                          </span>
+                                        </span>
 
-                                      <p className="text-xs sm:text-sm text-[#5E5A52] line-clamp-1 mt-0.5">
-                                        {art.excerpt}
-                                      </p>
+                                        <ChevronRight className="sm:hidden w-3.5 h-3.5 text-[#7C5E18] shrink-0" />
+
+                                        <div
+                                          className="hidden sm:flex items-center gap-1.5 shrink-0"
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() => handleShareCard(art)}
+                                            className="min-h-[30px] px-2 py-1 text-[11px] bg-white/85 border border-stone-300/60 text-[#1A1917] rounded-md hover:bg-white hover:border-[#9A7B2C] transition-colors cursor-pointer"
+                                            aria-label={`Compartir ${art.title}`}
+                                          >
+                                            {copiedSlug === art.slug ? (
+                                              <Check className="w-3 h-3 text-emerald-700" />
+                                            ) : (
+                                              <Share2 className="w-3 h-3" />
+                                            )}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setOpenArticle(art)}
+                                            className="min-h-[30px] px-2.5 py-1 text-[11px] font-semibold text-[#13244A] bg-white/85 border border-stone-300/60 rounded-md hover:bg-[#13244A] hover:text-white hover:border-[#13244A] transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                          >
+                                            <span>Leer</span>
+                                            <ArrowRight className="w-3 h-3" />
+                                          </button>
+                                        </div>
+                                      </div>
                                     </div>
-                                  </div>
-
-                                  <div className="flex items-center gap-2 shrink-0 pl-20 sm:pl-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleShareCard(art)}
-                                      className="min-h-[38px] px-2.5 py-1.5 text-xs bg-white border border-stone-200 text-[#1A1917] rounded-lg hover:border-stone-400 transition-colors cursor-pointer"
-                                      aria-label={`Compartir ${art.title}`}
-                                    >
-                                      {copiedSlug === art.slug ? (
-                                        <Check className="w-3.5 h-3.5 text-emerald-700" />
-                                      ) : (
-                                        <Share2 className="w-3.5 h-3.5" />
-                                      )}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setOpenArticle(art)}
-                                      className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-[#1A1917] bg-white border border-stone-200 rounded-lg hover:border-[#1E3A8A] hover:text-[#1E3A8A] transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                                    >
-                                      <span>Leer</span>
-                                      <ArrowRight className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </article>
-                              ))}
+                                  </article>
+                                );
+                              })}
                             </div>
                           </div>
                         )}
-                    {publicationsView === 'archive' ? (
-                      /* CHRONOLOGICAL HISTORICAL ARCHIVE VIEW */
-                      <div className="space-y-10">
-                        {archiveGroups.map(([year, items]) => (
-                          <div key={year} className="space-y-3">
-                            <div className="flex items-baseline justify-between gap-4 border-b border-stone-300 pb-2">
-                              <h3 className="font-serif text-2xl font-medium text-[#1A1917] tabular-nums">
-                                Archivo {year}
-                              </h3>
-                              <span className="text-xs font-mono text-[#5E5A52] tabular-nums">
-                                {items.length}{' '}
-                                {items.length === 1 ? 'publicación' : 'publicaciones'}
-                              </span>
-                            </div>
-
-                            <div className="bg-white border border-stone-200 rounded-2xl divide-y divide-stone-200">
-                              {items.map((art) => (
-                                <article
-                                  key={art.id}
-                                  className="group p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-stone-50/70 transition-colors"
-                                >
-                                  <div className="min-w-0 flex-1 flex items-start gap-4">
-                                    {/* Miniatura editorial con fallback */}
-                                    <button
-                                      type="button"
-                                      onClick={() => setOpenArticle(art)}
-                                      aria-label={`Abrir ${art.title}`}
-                                      className="w-20 h-20 sm:w-28 sm:h-24 shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-stone-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
-                                    >
-                                      {art.coverImage && !brokenImages[`thumb-${art.id}`] ? (
-                                        <img
-                                          src={art.coverImage}
-                                          alt={art.title}
-                                          referrerPolicy="no-referrer"
-                                          onError={() =>
-                                            setBrokenImages((prev) => ({
-                                              ...prev,
-                                              [`thumb-${art.id}`]: true,
-                                            }))
-                                          }
-                                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                        />
-                                      ) : (
-                                        <div className="w-full h-full flex flex-col items-center justify-center p-2 bg-gradient-to-br from-[#EDE9E0] to-stone-200 text-center">
-                                          <BookOpen className="w-4 h-4 text-[#1E3A8A] mb-1" />
-                                          <span className="text-[10px] font-mono tabular-nums text-[#5E5A52]">
-                                            {art.year}
-                                          </span>
-                                        </div>
-                                      )}
-                                    </button>
-
-                                    <div className="min-w-0 flex-1 space-y-1.5">
-                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[#5E5A52]">
-                                        <span className="tabular-nums text-[#1A1917] font-medium">
-                                          {art.publishedAt}
-                                        </span>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="text-[#1E3A8A] font-medium">
-                                          {art.category}
-                                        </span>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="tabular-nums">
-                                          {art.readingMinutes} min
-                                        </span>
-                                        {art.institution && (
-                                          <>
-                                            <span aria-hidden="true">·</span>
-                                            <span>{art.institution}</span>
-                                          </>
-                                        )}
-                                      </div>
-
-                                      <h4
-                                        onClick={() => setOpenArticle(art)}
-                                        className="font-serif text-base sm:text-xl font-medium text-[#1A1917] hover:text-[#1E3A8A] transition-colors cursor-pointer"
-                                      >
-                                        {art.title}
-                                      </h4>
-
-                                      <p className="text-xs sm:text-sm text-[#5E5A52] line-clamp-2">
-                                        {art.excerpt}
-                                      </p>
-
-                                      {art.tags.length > 0 && (
-                                        <div className="pt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs font-mono text-[#5E5A52]">
-                                          {art.tags.map((t) => (
-                                            <button
-                                              key={t}
-                                              type="button"
-                                              onClick={() => setSelectedTag(t.toLowerCase())}
-                                              className="hover:text-[#1E3A8A] cursor-pointer"
-                                            >
-                                              #{t}
-                                            </button>
-                                          ))}
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
-
-                                  <div className="flex items-center gap-2 shrink-0 pl-24 sm:pl-32 md:pl-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleShareCard(art)}
-                                      className="min-h-[40px] px-3 py-1.5 text-xs font-medium bg-stone-100 text-[#1A1917] rounded-lg hover:bg-stone-200 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                                      aria-label={`Compartir ${art.title}`}
-                                    >
-                                      {copiedSlug === art.slug ? (
-                                        <Check className="w-3.5 h-3.5 text-emerald-700" />
-                                      ) : (
-                                        <Share2 className="w-3.5 h-3.5" />
-                                      )}
-                                      <span className="sm:hidden">Compartir</span>
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => setOpenArticle(art)}
-                                      className="min-h-[40px] px-4 py-1.5 text-xs font-semibold text-[#1E3A8A] bg-[#1E3A8A]/8 rounded-lg hover:bg-[#1E3A8A] hover:text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                                    >
-                                      <span>Leer</span>
-                                      <ArrowRight className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </article>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
 
                     {/* PAGINATION BAR */}
                     {orderedArticles.length > 0 && (
-                      <div className="pt-6 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <p className="text-xs font-mono text-[#5E5A52] tabular-nums">
+                      <div className="pt-5 sm:pt-6 border-t border-stone-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <p className="text-xs font-medium text-[#5E5A52] tabular-nums">
                           Mostrando {(safePage - 1) * pageSize + 1}–
                           {Math.min(safePage * pageSize, orderedArticles.length)} de{' '}
                           {orderedArticles.length}{' '}
@@ -1429,7 +1515,7 @@ const ARCHIVE_PAGE_SIZE = 8;
                               type="button"
                               disabled={safePage === 1}
                               onClick={() => handlePageChange(safePage - 1)}
-                              className="min-h-[42px] px-3 py-2 text-xs font-medium bg-white border border-stone-200 text-[#1A1917] rounded-lg hover:border-[#1E3A8A] disabled:opacity-40 disabled:pointer-events-none transition-colors inline-flex items-center gap-1 cursor-pointer"
+                              className="min-h-[42px] px-3 py-2 text-xs font-medium bg-white border border-stone-300/80 text-[#1A1917] rounded-lg hover:border-[#13244A] disabled:opacity-40 disabled:pointer-events-none transition-colors inline-flex items-center gap-1 cursor-pointer"
                             >
                               <ChevronLeft className="w-4 h-4" />
                               <span>Anterior</span>
@@ -1445,10 +1531,10 @@ const ARCHIVE_PAGE_SIZE = 8;
                                       type="button"
                                       aria-current={isCurrent ? 'page' : undefined}
                                       onClick={() => handlePageChange(pageNum)}
-                                      className={`min-h-[42px] min-w-[42px] px-3 py-2 text-xs font-mono tabular-nums font-medium rounded-lg border transition-colors cursor-pointer ${
+                                      className={`min-h-[42px] min-w-[42px] px-3 py-2 text-xs tabular-nums font-semibold rounded-lg border transition-colors cursor-pointer ${
                                         isCurrent
-                                          ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
-                                          : 'bg-white border-stone-200 text-[#5E5A52] hover:text-[#1A1917] hover:border-stone-300'
+                                          ? 'bg-[#13244A] text-white border-[#B6913E]'
+                                          : 'bg-white border-stone-300/80 text-[#5E5A52] hover:text-[#1A1917] hover:border-stone-400'
                                       }`}
                                     >
                                       {pageNum}
@@ -1462,7 +1548,7 @@ const ARCHIVE_PAGE_SIZE = 8;
                               type="button"
                               disabled={safePage === totalPages}
                               onClick={() => handlePageChange(safePage + 1)}
-                              className="min-h-[42px] px-3 py-2 text-xs font-medium bg-white border border-stone-200 text-[#1A1917] rounded-lg hover:border-[#1E3A8A] disabled:opacity-40 disabled:pointer-events-none transition-colors inline-flex items-center gap-1 cursor-pointer"
+                              className="min-h-[42px] px-3 py-2 text-xs font-medium bg-white border border-stone-300/80 text-[#1A1917] rounded-lg hover:border-[#13244A] disabled:opacity-40 disabled:pointer-events-none transition-colors inline-flex items-center gap-1 cursor-pointer"
                             >
                               <span>Siguiente</span>
                               <ChevronRight className="w-4 h-4" />
@@ -1478,15 +1564,17 @@ const ARCHIVE_PAGE_SIZE = 8;
               </div>
             </section>
 
-            {/* ACADEMIC PROFILE & RESEARCH LINES */}
+            {/* ACADEMIC PROFILE & RESEARCH LINES — Banda Institucional con Fondo Arquitectónico Parallax */}
             <section
               id="trayectoria"
-              className="py-16 sm:py-24 bg-[#EDE9E0]/55 border-y border-stone-200 scroll-mt-16"
+              className="relative overflow-hidden py-10 sm:py-24 bg-[#0F1E3E] text-[#F8F6F1] border-t border-[#B6913E]/35 scroll-mt-14 md:scroll-mt-4"
             >
-              <div className="max-w-6xl mx-auto px-4 sm:px-6">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
+              <TrayectoriaParallaxBackdrop />
+
+              <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-14 items-stretch">
                   <div className="lg:col-span-5 flex flex-col">
-                    <div className="flex-1 min-h-[260px] rounded-2xl overflow-hidden border border-stone-200 bg-stone-200">
+                    <div className="aspect-[16/9] lg:aspect-auto lg:flex-1 lg:min-h-[260px] rounded-2xl overflow-hidden border border-[#B6913E]/45 bg-[#1B3162] shadow-lg">
                       {!brokenImages.study ? (
                         <img
                           src={ASSET_IMAGES.heroStudy}
@@ -1498,8 +1586,8 @@ const ARCHIVE_PAGE_SIZE = 8;
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center p-8 bg-stone-200">
-                          <BookOpen className="w-8 h-8 text-[#1E3A8A]" />
+                        <div className="w-full h-full flex items-center justify-center p-8 bg-[#1B3162]">
+                          <BookOpen className="w-8 h-8 text-[#E6C875]" />
                         </div>
                       )}
                     </div>
@@ -1507,39 +1595,55 @@ const ARCHIVE_PAGE_SIZE = 8;
 
                   <div className="lg:col-span-7 flex flex-col justify-between">
                     <div>
-                      <p className="text-xs font-mono uppercase tracking-widest text-[#1E3A8A] mb-3">
-                        Trayectoria y Docencia
+                      <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#E6C875] mb-2 sm:mb-3">
+                        <IconTrayectoria className="w-4 h-4 text-[#F8F6F1] shrink-0" active />
+                        <span>Trayectoria y Docencia</span>
                       </p>
-                      <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#1A1917] mb-5">
+                      <h2 className="font-serif text-2xl sm:text-4xl font-medium tracking-tight text-white mb-4 sm:mb-6">
                         Líneas de trabajo y espacios de cátedra
                       </h2>
 
-                      <div className="divide-y divide-stone-300/80 border-y border-stone-300/80">
-                        <div className="py-4">
-                          <h3 className="text-base font-semibold text-[#1A1917]">
-                            01. Economía de la Salud y Financiamiento Público
-                          </h3>
-                          <p className="text-sm text-[#5E5A52] mt-1 leading-relaxed">
-                            Análisis del gasto sanitario, presupuestos por programas, sostenibilidad de sistemas públicos y coordinación financiera subnacional.
-                          </p>
+                      <div className="space-y-3 sm:space-y-3.5">
+                        <div className="group p-4 sm:p-5 rounded-xl bg-[#1E3564]/78 backdrop-blur-sm border border-[#D4AF5A]/40 shadow-[0_8px_22px_rgba(6,13,31,0.28)] hover:bg-[#25427A]/88 hover:border-[#E6C875]/80 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(6,13,31,0.42)] transition-all duration-200 flex items-start gap-3.5 sm:gap-4">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#122245]/90 border border-[#D4AF5A]/45 flex items-center justify-center shrink-0 group-hover:bg-[#D4AF5A] group-hover:border-[#F4D584] group-hover:scale-105 transition-all duration-200">
+                            <HeartPulse className="w-4 h-4 sm:w-5 sm:h-5 text-[#E6C875] group-hover:text-[#0F1E3E] transition-colors duration-200" />
+                          </div>
+                          <div>
+                            <h3 className="text-sm sm:text-base font-semibold text-white group-hover:text-[#F4D584] transition-colors duration-200">
+                              Economía de la Salud y Financiamiento Público
+                            </h3>
+                            <p className="text-xs sm:text-sm text-[#E5ECFA] group-hover:text-white transition-colors duration-200 mt-1 leading-relaxed line-clamp-2 sm:line-clamp-none">
+                              Análisis del gasto sanitario, presupuestos por programas, sostenibilidad de sistemas públicos y coordinación subnacional.
+                            </p>
+                          </div>
                         </div>
 
-                        <div className="py-4">
-                          <h3 className="text-base font-semibold text-[#1A1917]">
-                            02. Docencia Universitaria de Grado y Posgrado
-                          </h3>
-                          <p className="text-sm text-[#5E5A52] mt-1 leading-relaxed">
-                            Actividad docente en Maestrías y Especializaciones en Salud Pública, Economía y Gestión en Salud (UNLP, Universidad ISALUD, UNAJ).
-                          </p>
+                        <div className="group p-4 sm:p-5 rounded-xl bg-[#1E3564]/78 backdrop-blur-sm border border-[#D4AF5A]/40 shadow-[0_8px_22px_rgba(6,13,31,0.28)] hover:bg-[#25427A]/88 hover:border-[#E6C875]/80 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(6,13,31,0.42)] transition-all duration-200 flex items-start gap-3.5 sm:gap-4">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#122245]/90 border border-[#D4AF5A]/45 flex items-center justify-center shrink-0 group-hover:bg-[#D4AF5A] group-hover:border-[#F4D584] group-hover:scale-105 transition-all duration-200">
+                            <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5 text-[#E6C875] group-hover:text-[#0F1E3E] transition-colors duration-200" />
+                          </div>
+                          <div>
+                            <h3 className="text-sm sm:text-base font-semibold text-white group-hover:text-[#F4D584] transition-colors duration-200">
+                              Docencia Universitaria de Grado y Posgrado
+                            </h3>
+                            <p className="text-xs sm:text-sm text-[#E5ECFA] group-hover:text-white transition-colors duration-200 mt-1 leading-relaxed line-clamp-2 sm:line-clamp-none">
+                              Actividad docente en Maestrías y Especializaciones en Salud Pública, Economía y Gestión en Salud (UNLP, Universidad ISALUD y UNAJ).
+                            </p>
+                          </div>
                         </div>
 
-                        <div className="py-4">
-                          <h3 className="text-base font-semibold text-[#1A1917]">
-                            03. Redes Académicas y Gestión Institucional
-                          </h3>
-                          <p className="text-sm text-[#5E5A52] mt-1 leading-relaxed">
-                            Integrante de la Comisión Directiva de la Asociación de Economía de la Salud (AES Argentina) y participante en jornadas técnicas de ASAP.
-                          </p>
+                        <div className="group p-4 sm:p-5 rounded-xl bg-[#1E3564]/78 backdrop-blur-sm border border-[#D4AF5A]/40 shadow-[0_8px_22px_rgba(6,13,31,0.28)] hover:bg-[#25427A]/88 hover:border-[#E6C875]/80 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(6,13,31,0.42)] transition-all duration-200 flex items-start gap-3.5 sm:gap-4">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#122245]/90 border border-[#D4AF5A]/45 flex items-center justify-center shrink-0 group-hover:bg-[#D4AF5A] group-hover:border-[#F4D584] group-hover:scale-105 transition-all duration-200">
+                            <Landmark className="w-4 h-4 sm:w-5 sm:h-5 text-[#E6C875] group-hover:text-[#0F1E3E] transition-colors duration-200" />
+                          </div>
+                          <div>
+                            <h3 className="text-sm sm:text-base font-semibold text-white group-hover:text-[#F4D584] transition-colors duration-200">
+                              Redes Académicas y Gestión Institucional
+                            </h3>
+                            <p className="text-xs sm:text-sm text-[#E5ECFA] group-hover:text-white transition-colors duration-200 mt-1 leading-relaxed line-clamp-2 sm:line-clamp-none">
+                              Integrante de la Comisión Directiva de la Asociación de Economía de la Salud (AES Argentina) y participante en jornadas técnicas de ASAP.
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1548,28 +1652,29 @@ const ARCHIVE_PAGE_SIZE = 8;
               </div>
             </section>
 
-            {/* SITES OF INTEREST DIRECTORY */}
+            {/* SITES OF INTEREST DIRECTORY — Piedra Cálida */}
             <section
               id="sitios"
-              className="py-16 sm:py-24 scroll-mt-16"
+              className="py-10 sm:py-24 bg-[#EAE5DA] border-b border-stone-300/80 scroll-mt-14 md:scroll-mt-4"
             >
               <div className="max-w-6xl mx-auto px-4 sm:px-6">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-5 sm:mb-8">
                   <div>
-                    <p className="text-xs font-mono uppercase tracking-widest text-[#1E3A8A] mb-2">
-                      Biblioteca Externa
+                    <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#7C5E18] mb-1.5 sm:mb-2">
+                      <IconSitios className="w-4 h-4 text-[#13244A] shrink-0" />
+                      <span>Biblioteca Externa</span>
                     </p>
-                    <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-[#1A1917]">
+                    <h2 className="font-serif text-2xl sm:text-4xl font-medium tracking-tight text-[#13244A]">
                       Sitios de interés y repositorios
                     </h2>
                   </div>
-                  <p className="text-sm text-[#5E5A52] max-w-md">
-                    Selección curada de organismos, revistas académicas y portales de datos estadísticos para consulta permanente.
+                  <p className="text-xs sm:text-sm text-[#5E5A52] max-w-md leading-relaxed">
+                    Selección curada de organismos públicos, revistas académicas y portales estadísticos de consulta permanente para la cátedra.
                   </p>
                 </div>
 
-                {/* Resource Category Filter */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-8">
+                {/* Resource Category Filter (No horizontal scroll on mobile) */}
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap mb-5 sm:mb-8">
                   {(['Todos', ...RESOURCE_CATEGORIES] as const).map((cat) => {
                     const active = selectedResourceCat === cat;
                     return (
@@ -1577,19 +1682,28 @@ const ARCHIVE_PAGE_SIZE = 8;
                         key={cat}
                         type="button"
                         onClick={() => setSelectedResourceCat(cat)}
-                        className={`min-h-[40px] px-4 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[42px] px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-all duration-150 sm:hover:scale-[1.03] active:scale-[0.98] flex items-center gap-2 cursor-pointer ${
+                          cat === 'Todos'
+                            ? 'col-span-2 sm:col-span-1 justify-center sm:justify-start'
+                            : 'justify-start text-left'
+                        } ${
                           active
-                            ? 'bg-[#1A1917] text-white border-[#1A1917]'
-                            : 'bg-white text-[#5E5A52] border-stone-200 hover:text-[#1A1917]'
+                            ? 'bg-[#13244A] text-white border-[#B6913E]'
+                            : 'bg-white text-[#5E5A52] border-stone-300/80 hover:border-[#13244A] hover:text-[#13244A]'
                         }`}
                       >
-                        {cat}
+                        {cat === 'Todos' ? (
+                          <Layers className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <ResourceIcon category={cat} className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span className="leading-tight sm:whitespace-nowrap">{cat}</span>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
                   {filteredResources.map((res) => {
                     let domain = res.url;
                     try {
@@ -1603,23 +1717,37 @@ const ARCHIVE_PAGE_SIZE = 8;
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group bg-white border border-stone-200 rounded-2xl p-6 flex flex-col justify-between gap-4 hover:border-[#1E3A8A] transition-colors"
+                        className="group bg-white border border-stone-300/70 rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-3 sm:gap-5 hover:border-[#9A7B2C] hover:-translate-y-0.5 transition-all duration-200 shadow-xs"
                       >
                         <div>
-                          <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#5E5A52] mb-3">
-                            <span>{res.category}</span>
-                            <ArrowUpRight className="w-4 h-4 text-[#5E5A52] group-hover:text-[#1E3A8A] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+                          <div className="flex items-center justify-between gap-3 mb-2.5 sm:mb-4">
+                            <div className="inline-flex items-center gap-2">
+                              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#EAE5DA] text-[#13244A] flex items-center justify-center shrink-0 group-hover:bg-[#13244A] group-hover:text-[#E6C875] transition-colors">
+                                <ResourceIcon category={res.category} className="w-4 h-4" />
+                              </div>
+                              <span className="text-[11px] sm:text-xs font-semibold text-[#7C5E18]">
+                                {res.category}
+                              </span>
+                            </div>
+                            <ArrowUpRight className="w-4 h-4 text-[#5E5A52] group-hover:text-[#13244A] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
                           </div>
-                          <h3 className="font-serif text-xl font-medium text-[#1A1917] group-hover:text-[#1E3A8A] transition-colors mb-2">
+
+                          <h3 className="font-serif text-base sm:text-xl font-medium text-[#1A1917] group-hover:text-[#13244A] transition-colors mb-1 sm:mb-2 leading-snug">
                             {res.title}
                           </h3>
-                          <p className="text-sm text-[#5E5A52] leading-relaxed">
+                          <p className="text-xs sm:text-sm text-[#5E5A52] leading-relaxed line-clamp-1 sm:line-clamp-3">
                             {res.description}
                           </p>
                         </div>
 
-                        <div className="pt-3 border-t border-stone-100 text-xs font-mono text-[#1E3A8A] truncate">
-                          {domain}
+                        <div className="pt-2.5 sm:pt-3.5 border-t border-stone-200/80 flex items-center justify-between gap-2 text-xs font-medium text-[#13244A]">
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            <Globe className="w-3.5 h-3.5 text-[#7C5E18] shrink-0" />
+                            <span className="truncate">{domain}</span>
+                          </span>
+                          <span className="text-[11px] text-[#5E5A52] group-hover:text-[#13244A] shrink-0">
+                            Visitar sitio
+                          </span>
                         </div>
                       </a>
                     );
@@ -1633,44 +1761,46 @@ const ARCHIVE_PAGE_SIZE = 8;
           </main>
         )}
 
-        {/* Quiet Institutional Footer */}
-        <footer className="border-t border-stone-200 bg-[#F8F6F1] py-8">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#5E5A52]">
-            <div>
-              <span className="font-serif font-medium text-sm text-[#1A1917]">
+        {/* Dark Institutional Footer */}
+        <footer className="border-t-2 border-[#B6913E]/45 bg-[#0B1730] py-8 sm:py-10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-[#C9D7F8]/80">
+            <div className="group/footer-admin inline-flex flex-wrap items-center gap-y-1">
+              <span className="font-serif font-medium text-sm text-[#F8F6F1]">
                 {settings.professorName}
               </span>
-              <span className="mx-2" aria-hidden="true">·</span>
+              <span className="mx-2 text-[#D4AF5A]" aria-hidden="true">·</span>
               <span>Investigación y Docencia en Economía de la Salud</span>
+              <button
+                type="button"
+                onClick={() => setActiveView('admin')}
+                title="Acceso docente"
+                aria-label="Acceso docente"
+                className="ml-2 inline-flex items-center justify-center w-7 h-7 rounded-md text-[#D4AF5A] opacity-0 group-hover/footer-admin:opacity-75 hover:!opacity-100 hover:bg-white/10 focus-visible:opacity-100 focus-visible:outline-1 focus-visible:outline-[#D4AF5A] transition-all duration-200 cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5" />
+              </button>
             </div>
             <div className="flex flex-wrap items-center gap-5">
               <button
                 type="button"
                 onClick={() => handleSelectSection('publicaciones')}
-                className="hover:text-[#1A1917] cursor-pointer"
+                className="hover:text-[#F4D584] transition-colors cursor-pointer"
               >
                 Publicaciones
               </button>
               <button
                 type="button"
                 onClick={() => handleSelectSection('sitios')}
-                className="hover:text-[#1A1917] cursor-pointer"
+                className="hover:text-[#F4D584] transition-colors cursor-pointer"
               >
                 Sitios de interés
               </button>
               <button
                 type="button"
                 onClick={() => handleSelectSection('contacto')}
-                className="hover:text-[#1A1917] cursor-pointer"
+                className="hover:text-[#F4D584] transition-colors cursor-pointer"
               >
                 WhatsApp
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveView('admin')}
-                className="hover:text-[#1A1917] cursor-pointer"
-              >
-                Gestión docente
               </button>
             </div>
           </div>

@@ -3,7 +3,6 @@
 @theme {
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 @layer base {
@@ -36,4 +35,18 @@
   html {
     scroll-behavior: auto;
   }
+}
+
+.bg-ochre-editorial {
+  background-color: #f1eadc;
+  background-image:
+    radial-gradient(ellipse at top left, rgba(154, 117, 44, 0.08), transparent 55%),
+    radial-gradient(ellipse at bottom right, rgba(116, 78, 36, 0.055), transparent 55%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(116, 82, 38, 0.055) 0px,
+      rgba(116, 82, 38, 0.055) 1px,
+      transparent 1px,
+      transparent 16px
+    );
 }

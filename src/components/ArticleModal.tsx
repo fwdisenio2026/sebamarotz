@@ -1,7 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowUpRight, Check, Copy, MessageCircle, Share2, X } from 'lucide-react';
-import { Article } from '../types';
+import {
+  ArrowUpRight,
+  Building2,
+  Calendar,
+  Check,
+  Clock,
+  Copy,
+  GraduationCap,
+  HeartPulse,
+  Landmark,
+  MessageCircle,
+  Microscope,
+  ScrollText,
+  Share2,
+  Tag,
+  X,
+} from 'lucide-react';
+import { Article, ArticleCategory } from '../types';
+import { formatAcademicDate, formatTagLabel, getCategoryTone } from '../utils/editorial';
+
+function ModalCategoryIcon({
+  category,
+  className = 'w-3.5 h-3.5',
+}: {
+  category: ArticleCategory;
+  className?: string;
+}) {
+  switch (category) {
+    case 'Investigación':
+      return <Microscope className={className} />;
+    case 'Docencia':
+      return <GraduationCap className={className} />;
+    case 'Economía de la Salud':
+      return <HeartPulse className={className} />;
+    case 'Políticas Públicas':
+      return <Landmark className={className} />;
+    case 'Notas de Cátedra':
+      return <ScrollText className={className} />;
+  }
+}
 
 interface ArticleModalProps {
   article: Article | null;
@@ -53,6 +91,8 @@ export function ArticleModal({
 
   if (!article) return null;
 
+  const tone = getCategoryTone(article.category);
+
   const shareUrl = `${window.location.origin}${window.location.pathname}#articulo-${article.slug}`;
   const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(
     `${article.title} — ${article.authorName}\n${shareUrl}`
@@ -100,7 +140,7 @@ export function ArticleModal({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.18 }}
-        className="fixed inset-0 z-50 bg-[#1A1917]/60 backdrop-blur-xs flex items-end md:items-center justify-center md:p-6"
+        className="fixed inset-0 z-50 bg-[#0F1E3E]/60 backdrop-blur-xs flex items-end md:items-center justify-center md:p-6"
         onClick={onClose}
       >
         <motion.article
@@ -110,28 +150,37 @@ export function ArticleModal({
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           onClick={(e) => e.stopPropagation()}
-          className="relative w-full max-w-4xl h-[94dvh] md:h-auto md:max-h-[90vh] bg-[#F8F6F1] text-[#1A1917] rounded-t-3xl md:rounded-2xl border border-stone-200 flex flex-col overflow-hidden"
+          className={`relative w-full max-w-4xl h-[94dvh] md:h-auto md:max-h-[90vh] ${tone.cardBg} text-[#1A1917] rounded-t-3xl md:rounded-2xl border ${tone.cardBorder} flex flex-col overflow-hidden shadow-2xl`}
           aria-labelledby="article-modal-title"
         >
-          {/* Sticky Reading Header + Progress */}
-          <div className="shrink-0 bg-[#F8F6F1]/95 backdrop-blur-sm border-b border-stone-200">
-            <div className="px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#5E5A52] truncate">
-                <span className="text-[#1E3A8A] font-medium">{article.category}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{article.publishedAt}</span>
+          {/* Category-Matched Sticky Header + Progress */}
+          <div className={`shrink-0 ${tone.mastheadBg} text-[#F8F6F1]`}>
+            <div className="px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 text-xs truncate">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-white uppercase tracking-wider">
+                  <ModalCategoryIcon
+                    category={article.category}
+                    className={`w-3.5 h-3.5 shrink-0 ${tone.mastheadAccentText}`}
+                  />
+                  <span>{article.category}</span>
+                </span>
+                <span className="text-white/30" aria-hidden="true">|</span>
+                <span className={`inline-flex items-center gap-1.5 font-medium ${tone.mastheadMetaText}`}>
+                  <Calendar className={`w-3.5 h-3.5 shrink-0 ${tone.mastheadAccentText}`} />
+                  <span>{formatAcademicDate(article.publishedAt)}</span>
+                </span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="min-h-[40px] px-3 py-1.5 text-xs font-medium text-[#1A1917] bg-white border border-stone-200 rounded-lg hover:border-stone-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 text-xs font-medium text-white bg-white/12 border border-white/20 rounded-lg hover:bg-white/22 transition-colors flex items-center gap-1.5 cursor-pointer"
                   aria-label="Copiar enlace del artículo"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      <Check className="w-3.5 h-3.5 text-emerald-300" />
                       <span>Copiado</span>
                     </>
                   ) : (
@@ -145,7 +194,7 @@ export function ArticleModal({
                 <button
                   type="button"
                   onClick={handleNativeShare}
-                  className="min-h-[40px] min-w-[40px] px-3 py-1.5 text-xs font-medium text-[#1A1917] bg-white border border-stone-200 rounded-lg hover:border-stone-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] min-w-[38px] px-3 py-1.5 text-xs font-medium text-white bg-white/12 border border-white/20 rounded-lg hover:bg-white/22 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   aria-label="Compartir artículo"
                 >
                   <Share2 className="w-3.5 h-3.5" />
@@ -155,7 +204,7 @@ export function ArticleModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#5E5A52] hover:text-[#1A1917] hover:bg-stone-200/60 transition-colors cursor-pointer"
+                  className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
                   aria-label="Cerrar lectura"
                 >
                   <X className="w-5 h-5" />
@@ -163,27 +212,34 @@ export function ArticleModal({
               </div>
             </div>
 
-            <div className="h-[2px] w-full bg-stone-200/70">
+            <div className="h-[3px] w-full bg-black/20">
               <div
-                className="h-full bg-[#1E3A8A] transition-[width] duration-150"
+                className="h-full bg-[#F4D584] transition-[width] duration-150"
                 style={{ width: `${readProgress}%` }}
               />
             </div>
           </div>
 
-          {/* Scrollable Long-Form Body */}
+          {/* Scrollable Long-Form Body on Category Pastel Surface */}
           <div
             ref={scrollContainerRef}
             onScroll={handleScroll}
             className="flex-1 overflow-y-auto px-5 sm:px-10 py-8 sm:py-10"
           >
             <div className="max-w-2xl mx-auto">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[#5E5A52] mb-4">
-                <span>{article.institution || 'Investigación y Docencia'}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{article.readingMinutes} min de lectura</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{article.year}</span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-[#5E5A52] mb-4">
+                <span className={`inline-flex items-center gap-1.5 font-semibold ${tone.labelColor}`}>
+                  <Building2 className={`w-3.5 h-3.5 ${tone.iconColor}`} />
+                  <span>{article.institution || 'Investigación y Docencia'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#5E5A52]" />
+                  <span>{article.readingMinutes} min de lectura</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#5E5A52]" />
+                  <span>{formatAcademicDate(article.publishedAt)}</span>
+                </span>
               </div>
 
               <h2
@@ -194,15 +250,17 @@ export function ArticleModal({
               </h2>
 
               {article.subtitle && (
-                <p className="text-base sm:text-lg text-[#5E5A52] leading-relaxed mb-6">
+                <p
+                  className={`text-base sm:text-lg leading-relaxed font-medium mb-6 px-4 py-3.5 rounded-xl border ${tone.rowTint} ${tone.rowBorder} ${tone.labelColor}`}
+                >
                   {article.subtitle}
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-stone-200 mb-8 text-xs text-[#5E5A52]">
-                <div>
-                  <span className="font-medium text-[#1A1917]">{article.authorName}</span>
-                  <span className="mx-2" aria-hidden="true">·</span>
+              <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-stone-300/60 mb-8 text-xs text-[#5E5A52]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-semibold text-[#1A1917]">{article.authorName}</span>
+                  <span className="text-stone-400" aria-hidden="true">|</span>
                   <span>Economía de la Salud y Políticas Públicas</span>
                 </div>
                 {article.externalUrl && (
@@ -210,7 +268,7 @@ export function ArticleModal({
                     href={article.externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-[#1E3A8A] hover:underline whitespace-nowrap"
+                    className={`inline-flex items-center gap-1 font-semibold hover:underline whitespace-nowrap ${tone.labelColor}`}
                   >
                     <span>Documento externo</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -220,7 +278,7 @@ export function ArticleModal({
 
               {article.coverImage && (
                 <figure className="mb-8">
-                  <div className="aspect-[16/9] w-full overflow-hidden rounded-xl bg-stone-200">
+                  <div className="aspect-[16/9] w-full overflow-hidden rounded-xl bg-stone-200 border border-stone-300/60">
                     <img
                       src={article.coverImage}
                       alt={article.title}
@@ -252,7 +310,7 @@ export function ArticleModal({
                     return (
                       <blockquote
                         key={idx}
-                        className="py-5 my-6 border-y border-stone-200 font-serif italic text-xl sm:text-2xl leading-relaxed text-[#1A1917]"
+                        className="py-5 my-6 border-y border-stone-300/60 font-serif italic text-xl sm:text-2xl leading-relaxed text-[#1A1917]"
                       >
                         {block.replace(/^>\s+/, '')}
                       </blockquote>
@@ -285,9 +343,10 @@ export function ArticleModal({
 
               {/* Interactive Tag Filter Bar inside Article Footer */}
               {article.tags.length > 0 && (
-                <div className="mt-10 pt-6 border-t border-stone-200">
-                  <p className="text-xs font-mono uppercase tracking-widest text-[#5E5A52] mb-3">
-                    Etiquetas temáticas (clic para filtrar)
+                <div className="mt-10 pt-6 border-t border-stone-300/60">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#5E5A52] mb-3">
+                    <Tag className={`w-3.5 h-3.5 ${tone.iconColor}`} />
+                    <span>Etiquetas temáticas (clic para filtrar)</span>
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {article.tags.map((tag) => (
@@ -298,9 +357,10 @@ export function ArticleModal({
                           onSelectTag(tag);
                           onClose();
                         }}
-                        className="min-h-[36px] px-3 py-1.5 text-xs font-medium bg-white border border-stone-200 text-[#1A1917] rounded-lg hover:border-[#1E3A8A] hover:text-[#1E3A8A] transition-colors cursor-pointer"
+                        className="min-h-[36px] px-3 py-1.5 text-xs font-medium bg-white/85 border border-stone-300/60 text-[#1A1917] rounded-lg hover:border-[#13244A] hover:text-[#13244A] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        #{tag}
+                        <Tag className="w-3 h-3 text-[#5E5A52]" />
+                        <span>{formatTagLabel(tag)}</span>
                       </button>
                     ))}
                   </div>
@@ -308,7 +368,7 @@ export function ArticleModal({
               )}
 
               {/* Share & Academic Inquiry Bar */}
-              <div className="mt-8 p-5 sm:p-6 bg-white border border-stone-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className={`mt-8 p-5 sm:p-6 bg-white/85 border ${tone.cardBorder} rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
                 <div>
                   <p className="text-sm font-semibold text-[#1A1917]">
                     ¿Consultas sobre esta publicación?
@@ -322,7 +382,7 @@ export function ArticleModal({
                     href={whatsappShareHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[42px] px-4 py-2 text-xs font-medium bg-stone-100 text-[#1A1917] rounded-lg hover:bg-stone-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="min-h-[42px] px-4 py-2 text-xs font-medium bg-[#F3EFE6] text-[#1A1917] rounded-lg hover:bg-stone-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                     <span>Enviar por WhatsApp</span>
