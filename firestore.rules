@@ -100,6 +100,45 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidStudentCourse(course) {
+      return course in ['ISALUD', 'UNAJ', 'Colegio de Médicos IV', 'Seminarios y Posgrado'];
+    }
+
+    function isValidMaterialType(mt) {
+      return mt in ['Apunte / PDF', 'Presentación', 'Trabajo Práctico', 'Bibliografía', 'Clase Grabada', 'Planilla / Datos'];
+    }
+
+    function isValidMaterialStatus(st) {
+      return st in ['draft', 'published'];
+    }
+
+    function isValidStudentMaterial(data) {
+      return data.keys().hasAll([
+        'title', 'course', 'materialType', 'description',
+        'order', 'status', 'authorId', 'publishedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'course', 'subject', 'unitLabel', 'materialType',
+        'description', 'notes', 'resourceUrl', 'academicTerm',
+        'order', 'status', 'authorId', 'publishedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+      && data.course is string && isValidStudentCourse(data.course)
+      && (!('subject' in data) || (data.subject is string && data.subject.size() <= 120))
+      && (!('unitLabel' in data) || (data.unitLabel is string && data.unitLabel.size() <= 60))
+      && data.materialType is string && isValidMaterialType(data.materialType)
+      && data.description is string && data.description.size() >= 10 && data.description.size() <= 600
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 20000))
+      && (!('resourceUrl' in data) || (data.resourceUrl is string && data.resourceUrl.size() <= 500 && (data.resourceUrl == '' || data.resourceUrl.matches('^https?://.+'))))
+      && (!('academicTerm' in data) || (data.academicTerm is string && data.academicTerm.size() <= 40))
+      && data.order is int && data.order >= 0 && data.order <= 1000
+      && data.status is string && isValidMaterialStatus(data.status)
+      && isValidId(data.authorId)
+      && data.publishedAt is string && data.publishedAt.size() == 10 && data.publishedAt.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     function isValidSettings(data) {
       return data.keys().hasAll(['professorName', 'academicTitle', 'bio', 'whatsappDigits', 'consultationTopics', 'updatedBy', 'updatedAt'])
       && data.keys().hasOnly(['professorName', 'academicTitle', 'bio', 'whatsappDigits', 'consultationTopics', 'updatedBy', 'updatedAt'])
@@ -180,6 +219,37 @@ service cloud.firestore {
         ]);
 
       allow delete: if isValidId(resourceId) && isAdmin();
+    }
+
+    match /student_materials/{materialId} {
+      allow get: if isValidId(materialId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isBootstrappedAdmin() || (isVerified() && existing().authorId == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(materialId)
+        && isValidStudentMaterial(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerified()
+        && isValidId(materialId)
+        && isValidStudentMaterial(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'course', 'subject', 'unitLabel', 'materialType',
+            'description', 'notes', 'resourceUrl', 'academicTerm',
+            'order', 'status', 'publishedAt', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(materialId) && isAdmin();
     }
 
     match /settings/{settingId} {

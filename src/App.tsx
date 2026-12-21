@@ -47,13 +47,18 @@ import {
   resolveCoverImage,
   SAMPLE_ARTICLES,
   SAMPLE_RESOURCES,
+  SAMPLE_STUDENT_MATERIALS,
 } from './data/seedData';
 import {
   Article,
   ArticleCategory,
   InterestResource,
+  MaterialStatus,
+  MaterialType,
   ResourceCategory,
   SiteSettings,
+  StudentCourse,
+  StudentMaterial,
 } from './types';
 import { ARTICLE_CATEGORIES, RESOURCE_CATEGORIES } from './utils/validation';
 import {
@@ -70,9 +75,10 @@ import {
   IconTrayectoria,
 } from './components/NavIcons';
 import { ArticleModal } from './components/ArticleModal';
+import { StudentsSection } from './components/StudentsSection';
 import { TrajectoryModal, TrajectorySectionTab } from './components/TrajectoryModal';
 import { WhatsAppContactSection } from './components/WhatsAppContactSection';
-import { AdminDashboard } from './components/AdminDashboard';
+import { AdminDashboard, AdminTab } from './components/AdminDashboard';
 import heroWideLecture from '@/src/assets/images/hero_seba_lecture_1797605090937.jpg';
 import trayectoriaBackdrop from '@/src/assets/images/trayectoria_university_backdrop_1797593198256.jpg';
 
@@ -148,9 +154,11 @@ function BlogAppContent() {
 
   const [dbArticles, setDbArticles] = useState<Article[] | null>(null);
   const [dbResources, setDbResources] = useState<InterestResource[] | null>(null);
+  const [dbMaterials, setDbMaterials] = useState<StudentMaterial[] | null>(null);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
 
   const [activeView, setActiveView] = useState<AppView>('blog');
+  const [adminInitialTab, setAdminInitialTab] = useState<AdminTab>('articles');
   const [activeSection, setActiveSection] = useState<string>('inicio');
 
 const EDITORIAL_PAGE_SIZE = 5;
@@ -278,6 +286,45 @@ const EDITORIAL_PAGE_SIZE = 5;
       }
     );
 
+    const materialsRef = collection(db, 'student_materials');
+    const materialsQuery = isAdminUser
+      ? query(materialsRef)
+      : query(materialsRef, where('status', '==', 'published'));
+
+    const unsubMaterials = onSnapshot(
+      materialsQuery,
+      (snapshot) => {
+        const list: StudentMaterial[] = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            title: String(data.title || ''),
+            course: data.course as StudentCourse,
+            subject: data.subject ? String(data.subject) : '',
+            unitLabel: data.unitLabel ? String(data.unitLabel) : '',
+            materialType: data.materialType as MaterialType,
+            description: String(data.description || ''),
+            notes: data.notes ? String(data.notes) : '',
+            resourceUrl: data.resourceUrl ? String(data.resourceUrl) : '',
+            academicTerm: data.academicTerm ? String(data.academicTerm) : '',
+            order: Number(data.order ?? 100),
+            status: (data.status as MaterialStatus) || 'published',
+            authorId: String(data.authorId || ''),
+            publishedAt: String(data.publishedAt || '2026-01-01'),
+            createdAt: data.createdAt || null,
+            updatedAt: data.updatedAt || null,
+          };
+        });
+        list.sort(
+          (a, b) => a.order - b.order || b.publishedAt.localeCompare(a.publishedAt)
+        );
+        setDbMaterials(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'student_materials');
+      }
+    );
+
     const unsubSettings = onSnapshot(
       doc(db, 'settings', 'public_profile'),
       (snap) => {
@@ -304,12 +351,16 @@ const EDITORIAL_PAGE_SIZE = 5;
     return () => {
       unsubArticles();
       unsubResources();
+      unsubMaterials();
       unsubSettings();
     };
   }, [authReady, isAdminUser]);
 
   const isUsingSampleFallback =
     dbArticles !== null && dbArticles.length === 0;
+
+  const isUsingMaterialSampleFallback =
+    dbMaterials !== null && dbMaterials.length === 0;
 
   const allArticles: Article[] = useMemo(() => {
     if (dbArticles === null) return SAMPLE_ARTICLES;
@@ -320,6 +371,17 @@ const EDITORIAL_PAGE_SIZE = 5;
   const publishedArticles = useMemo(() => {
     return allArticles.filter((a) => a.status === 'published');
   }, [allArticles]);
+
+  const allMaterials: StudentMaterial[] = useMemo(() => {
+    if (dbMaterials === null || dbMaterials.length === 0) {
+      return SAMPLE_STUDENT_MATERIALS;
+    }
+    return dbMaterials;
+  }, [dbMaterials]);
+
+  const publishedMaterials = useMemo(() => {
+    return allMaterials.filter((m) => m.status === 'published');
+  }, [allMaterials]);
 
   const allResources: InterestResource[] = useMemo(() => {
     if (dbResources === null || dbResources.length === 0) {
@@ -470,7 +532,14 @@ const EDITORIAL_PAGE_SIZE = 5;
   // Scroll-spy for floating circular dock & mobile bottom bar
   useEffect(() => {
     if (activeView !== 'blog') return;
-    const sectionIds = ['inicio', 'publicaciones', 'trayectoria', 'sitios', 'contacto'];
+    const sectionIds = [
+      'inicio',
+      'publicaciones',
+      'alumnos',
+      'trayectoria',
+      'sitios',
+      'contacto',
+    ];
     const handleScrollSpy = () => {
       const scrollMarker = window.scrollY + 180;
       let current = 'inicio';
@@ -536,9 +605,14 @@ const EDITORIAL_PAGE_SIZE = 5;
           activeSection={activeSection}
           isSignedIn={Boolean(user)}
           onSelectSection={handleSelectSection}
-          onToggleAdmin={() =>
-            setActiveView((prev) => (prev === 'blog' ? 'admin' : 'blog'))
-          }
+          onToggleAdmin={() => {
+            if (activeView === 'blog') {
+              setAdminInitialTab('articles');
+              setActiveView('admin');
+            } else {
+              setActiveView('blog');
+            }
+          }}
         />
 
         {activeView === 'admin' ? (
@@ -547,9 +621,12 @@ const EDITORIAL_PAGE_SIZE = 5;
               user={user}
               articles={allArticles}
               resources={allResources}
+              materials={allMaterials}
               settings={settings}
               isUsingSampleFallback={isUsingSampleFallback}
+              isUsingMaterialSampleFallback={isUsingMaterialSampleFallback}
               availableTags={availableTags}
+              initialTab={adminInitialTab}
               onPreviewArticle={(art) => setOpenArticle(art)}
               onExitAdmin={() => setActiveView('blog')}
             />
@@ -1545,6 +1622,18 @@ const EDITORIAL_PAGE_SIZE = 5;
               </div>
             </section>
 
+            {/* ALUMNOS — Material de Cursada */}
+            <StudentsSection
+              materials={publishedMaterials}
+              whatsappDigits={settings.whatsappDigits}
+              isAdmin={isAdminUser}
+              onOpenAdminAlumnos={() => {
+                setAdminInitialTab('students');
+                setActiveView('admin');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+
             {/* ACADEMIC PROFILE & RESEARCH LINES — Banda Institucional con Fondo Arquitectónico Parallax */}
             <section
               id="trayectoria"
@@ -1820,6 +1909,13 @@ const EDITORIAL_PAGE_SIZE = 5;
                 className="hover:text-[#F4D584] transition-colors cursor-pointer"
               >
                 Publicaciones
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectSection('alumnos')}
+                className="hover:text-[#F4D584] transition-colors cursor-pointer"
+              >
+                Alumnos
               </button>
               <button
                 type="button"

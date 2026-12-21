@@ -236,6 +236,112 @@
         "updatedAt"
       ]
     },
+    "StudentMaterial": {
+      "title": "StudentMaterial",
+      "description": "Material de cursada, apuntes, presentaciones, trabajos prácticos y consignas para alumnos.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Título del material o clase",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "course": {
+          "type": "string",
+          "description": "Institución o cátedra destinataria",
+          "enum": [
+            "ISALUD",
+            "UNAJ",
+            "Colegio de Médicos IV",
+            "Seminarios y Posgrado"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "description": "Materia, maestría o comisión específica",
+          "maxLength": 120
+        },
+        "unitLabel": {
+          "type": "string",
+          "description": "Identificador corto de unidad, clase o TP",
+          "maxLength": 60
+        },
+        "materialType": {
+          "type": "string",
+          "description": "Formato o tipo de recurso académico",
+          "enum": [
+            "Apunte / PDF",
+            "Presentación",
+            "Trabajo Práctico",
+            "Bibliografía",
+            "Clase Grabada",
+            "Planilla / Datos"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "description": "Resumen o guía breve para el estudiante",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "notes": {
+          "type": "string",
+          "description": "Consignas, desarrollo o notas complementarias de lectura en línea",
+          "maxLength": 20000
+        },
+        "resourceUrl": {
+          "type": "string",
+          "description": "Enlace externo HTTPS/HTTP al archivo, carpeta Drive, presentación o video",
+          "maxLength": 500
+        },
+        "academicTerm": {
+          "type": "string",
+          "description": "Período o cuatrimestre (ej. 2026 · 1.º Cuatrimestre)",
+          "maxLength": 40
+        },
+        "order": {
+          "type": "integer",
+          "description": "Orden de visualización dentro de la cátedra"
+        },
+        "status": {
+          "type": "string",
+          "description": "Estado de publicación del material",
+          "enum": ["draft", "published"]
+        },
+        "authorId": {
+          "type": "string",
+          "description": "UID del administrador que cargó el material",
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "publishedAt": {
+          "type": "string",
+          "description": "Fecha de publicación ISO YYYY-MM-DD",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "course",
+        "materialType",
+        "description",
+        "order",
+        "status",
+        "authorId",
+        "publishedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "AdminRole": {
       "title": "AdminRole",
       "description": "Registro explícito de administradores habilitados.",
@@ -265,6 +371,12 @@
         "$ref": "#/entities/InterestResource"
       },
       "description": "Directorio curado de sitios de interés"
+    },
+    "/student_materials/{materialId}": {
+      "schema": {
+        "$ref": "#/entities/StudentMaterial"
+      },
+      "description": "Material de cursada y contenidos para alumnos por cátedra"
     },
     "/settings/{settingId}": {
       "schema": {

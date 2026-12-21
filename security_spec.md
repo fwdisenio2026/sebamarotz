@@ -21,3 +21,11 @@
 10. **Public Draft Enumeration**: Anonymous visitor runs `list` query on `/articles` without `where('status', '==', 'published')`, attempting to read drafts.
 11. **Self-Assigned Admin Escalation**: Regular user attempts `create` on `/admins/{theirUid}` with `{ role: 'admin' }`.
 12. **URL Injection in Resources**: Admin attempts `create` on `/resources/res-1` with `url: "javascript:alert(1)"` failing `^https?://.+`.
+
+## 3. Student Materials (`/student_materials/{materialId}`) Invariants
+1. **Admin-Only Material Mutations**: Only verified admins (`isAdmin()`) may create, edit, toggle draft/published status, or delete course materials.
+2. **Draft Protection**: Materials with `status == 'draft'` are unreadable (`get` or `list`) by anonymous visitors or non-admin users.
+3. **Safe Resource URLs**: `resourceUrl` (when non-empty) must match `^https?://.+` and stay `<= 500` chars; `javascript:` URIs and shadow fields are rejected.
+4. **Immutable Ownership & Server Timestamps**: `authorId` and `createdAt` remain immutable after creation; `createdAt` and `updatedAt` must equal `request.time`.
+5. **No Cost-Attack List Queries**: `allow list` validates `existing().status == 'published' || isBootstrappedAdmin() || (isVerified() && existing().authorId == request.auth.uid)` with zero `get()`/`exists()` calls.
+

@@ -147,3 +147,42 @@ export function IconContacto({ className = 'w-5 h-5', active = false }: IconProp
     </svg>
   );
 }
+
+/**
+ * Alumnos: Cuaderno de cursada / aula virtual con marcador dorado.
+ */
+export function IconAlumnos({ className = 'w-5 h-5', active = false }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M4.5 5.5C4.5 4.4 5.4 3.5 6.5 3.5H12V20.5H6.5C5.4 20.5 4.5 19.6 4.5 18.5V5.5Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19.5 5.5C19.5 4.4 18.6 3.5 17.5 3.5H12V20.5H17.5C18.6 20.5 19.5 19.6 19.5 18.5V5.5Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.5 8H9.8M7.5 11.2H9.8M14.2 8H16.5M14.2 11.2H16.5"
+        stroke={active ? '#D4AF5A' : '#9A7B2C'}
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M14.2 14.5H16.5"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

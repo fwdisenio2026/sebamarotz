@@ -50,6 +50,41 @@ export interface InterestResource {
   updatedAt?: Timestamp | null;
 }
 
+export type StudentCourse =
+  | 'ISALUD'
+  | 'UNAJ'
+  | 'Colegio de Médicos IV'
+  | 'Seminarios y Posgrado';
+
+export type MaterialType =
+  | 'Apunte / PDF'
+  | 'Presentación'
+  | 'Trabajo Práctico'
+  | 'Bibliografía'
+  | 'Clase Grabada'
+  | 'Planilla / Datos';
+
+export type MaterialStatus = 'draft' | 'published';
+
+export interface StudentMaterial {
+  id: string;
+  title: string;
+  course: StudentCourse;
+  subject?: string;
+  unitLabel?: string;
+  materialType: MaterialType;
+  description: string;
+  notes?: string;
+  resourceUrl?: string;
+  academicTerm?: string;
+  order: number;
+  status: MaterialStatus;
+  authorId: string;
+  publishedAt: string;
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
+}
+
 export interface SiteSettings {
   professorName: string;
   academicTitle: string;

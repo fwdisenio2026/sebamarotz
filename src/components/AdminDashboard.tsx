@@ -13,6 +13,7 @@ import {
   Check,
   Database,
   Edit3,
+  ExternalLink,
   Eye,
   LogOut,
   Plus,
@@ -34,38 +35,49 @@ import {
   resolveCoverImage,
   SAMPLE_ARTICLES,
   SAMPLE_RESOURCES,
+  SAMPLE_STUDENT_MATERIALS,
 } from '../data/seedData';
 import {
   Article,
   ArticleCategory,
   ArticleStatus,
   InterestResource,
+  MaterialStatus,
+  MaterialType,
   ResourceCategory,
   SiteSettings,
+  StudentCourse,
+  StudentMaterial,
 } from '../types';
 import {
   ARTICLE_CATEGORIES,
   LIMITS,
+  MATERIAL_TYPES,
   RESOURCE_CATEGORIES,
   sanitizeId,
   slugify,
+  STUDENT_COURSES,
   validateArticleInput,
   validateResourceInput,
+  validateStudentMaterialInput,
   WHATSAPP_DIGITS_PATTERN,
 } from '../utils/validation';
+
+export type AdminTab = 'articles' | 'editor' | 'students' | 'resources' | 'settings';
 
 interface AdminDashboardProps {
   user: User | null;
   articles: Article[];
   resources: InterestResource[];
+  materials: StudentMaterial[];
   settings: SiteSettings;
   isUsingSampleFallback: boolean;
+  isUsingMaterialSampleFallback: boolean;
   availableTags: string[];
+  initialTab?: AdminTab;
   onPreviewArticle: (article: Article) => void;
   onExitAdmin: () => void;
 }
-
-type AdminTab = 'articles' | 'editor' | 'resources' | 'settings';
 
 const STATUS_LABELS: Record<ArticleStatus, string> = {
   published: 'Publicado',
@@ -77,13 +89,16 @@ export function AdminDashboard({
   user,
   articles,
   resources,
+  materials,
   settings,
   isUsingSampleFallback,
+  isUsingMaterialSampleFallback,
   availableTags,
+  initialTab = 'articles',
   onPreviewArticle,
   onExitAdmin,
 }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('articles');
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const [authError, setAuthError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -125,6 +140,25 @@ export function AdminDashboard({
   const [resOrder, setResOrder] = useState(resources.length + 1);
   const [confirmDeleteResId, setConfirmDeleteResId] = useState<string | null>(null);
 
+  // Student materials form state
+  const [matEditId, setMatEditId] = useState<string | null>(null);
+  const [matTitle, setMatTitle] = useState('');
+  const [matCourse, setMatCourse] = useState<StudentCourse>('ISALUD');
+  const [matSubject, setMatSubject] = useState('');
+  const [matUnitLabel, setMatUnitLabel] = useState('');
+  const [matType, setMatType] = useState<MaterialType>('Apunte / PDF');
+  const [matDesc, setMatDesc] = useState('');
+  const [matNotes, setMatNotes] = useState('');
+  const [matUrl, setMatUrl] = useState('');
+  const [matTerm, setMatTerm] = useState('2026 · 1.º Cuatrimestre');
+  const [matOrder, setMatOrder] = useState(materials.length + 1);
+  const [matStatus, setMatStatus] = useState<MaterialStatus>('published');
+  const [matPublishedAt, setMatPublishedAt] = useState(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [matCourseFilter, setMatCourseFilter] = useState<'Todas' | StudentCourse>('Todas');
+  const [confirmDeleteMatId, setConfirmDeleteMatId] = useState<string | null>(null);
+
   // Settings form state
   const [profName, setProfName] = useState(settings.professorName);
   const [acadTitle, setAcadTitle] = useState(settings.academicTitle);
@@ -140,6 +174,10 @@ export function AdminDashboard({
     setWhatsappDigits(settings.whatsappDigits);
     setTopics(settings.consultationTopics);
   }, [settings]);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const notify = (type: 'ok' | 'err', text: string) => {
     setFeedback({ type, text });
@@ -368,6 +406,15 @@ export function AdminDashboard({
           updatedAt: serverTimestamp(),
         });
       }
+      for (const { id, ...matData } of SAMPLE_STUDENT_MATERIALS) {
+        const ref = doc(db, 'student_materials', id);
+        batch.set(ref, {
+          ...matData,
+          authorId: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
       batch.set(doc(db, 'settings', 'public_profile'), {
         ...DEFAULT_SETTINGS,
         updatedBy: user.uid,
@@ -379,6 +426,135 @@ export function AdminDashboard({
       handleFirestoreError(error, OperationType.WRITE, 'articles/seed-batch');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleSeedMaterials = async () => {
+    if (!user) return;
+    setBusy(true);
+    try {
+      const batch = writeBatch(db);
+      for (const { id, ...matData } of SAMPLE_STUDENT_MATERIALS) {
+        const ref = doc(db, 'student_materials', id);
+        batch.set(ref, {
+          ...matData,
+          authorId: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      notify('ok', 'Materiales iniciales de Alumnos importados a Firestore.');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'student_materials/seed-batch');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resetMaterialForm = () => {
+    setMatEditId(null);
+    setMatTitle('');
+    setMatCourse('ISALUD');
+    setMatSubject('');
+    setMatUnitLabel('');
+    setMatType('Apunte / PDF');
+    setMatDesc('');
+    setMatNotes('');
+    setMatUrl('');
+    setMatTerm('2026 · 1.º Cuatrimestre');
+    setMatOrder(materials.length + 1);
+    setMatStatus('published');
+    setMatPublishedAt(new Date().toISOString().slice(0, 10));
+  };
+
+  const handleSaveMaterial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    const err = validateStudentMaterialInput({
+      title: matTitle,
+      subject: matSubject,
+      unitLabel: matUnitLabel,
+      description: matDesc,
+      notes: matNotes,
+      resourceUrl: matUrl,
+      academicTerm: matTerm,
+      publishedAt: matPublishedAt,
+    });
+    if (err) {
+      notify('err', err);
+      return;
+    }
+
+    setBusy(true);
+    const id = matEditId || sanitizeId(`${slugify(matCourse)}-${slugify(matTitle)}`);
+    const path = `student_materials/${id}`;
+    try {
+      const payload = {
+        title: matTitle.trim(),
+        course: matCourse,
+        subject: matSubject.trim(),
+        unitLabel: matUnitLabel.trim(),
+        materialType: matType,
+        description: matDesc.trim(),
+        notes: matNotes.trim(),
+        resourceUrl: matUrl.trim(),
+        academicTerm: matTerm.trim(),
+        order: Math.max(0, Math.min(1000, Math.round(Number(matOrder)))),
+        status: matStatus,
+        publishedAt: matPublishedAt,
+        updatedAt: serverTimestamp(),
+      };
+      if (matEditId && !isUsingMaterialSampleFallback) {
+        await updateDoc(doc(db, 'student_materials', matEditId), payload);
+        notify('ok', 'Material de cursada actualizado.');
+      } else {
+        await setDoc(doc(db, 'student_materials', id), {
+          ...payload,
+          authorId: user.uid,
+          createdAt: serverTimestamp(),
+        });
+        notify('ok', 'Material publicado para los alumnos.');
+      }
+      resetMaterialForm();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        matEditId ? OperationType.UPDATE : OperationType.CREATE,
+        path
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleMaterialStatus = async (mat: StudentMaterial) => {
+    if (!user || isUsingMaterialSampleFallback) return;
+    const nextStatus: MaterialStatus = mat.status === 'published' ? 'draft' : 'published';
+    try {
+      await updateDoc(doc(db, 'student_materials', mat.id), {
+        status: nextStatus,
+        updatedAt: serverTimestamp(),
+      });
+      notify(
+        'ok',
+        nextStatus === 'published'
+          ? 'Material visible para los alumnos.'
+          : 'Material ocultado (borrador).'
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `student_materials/${mat.id}`);
+    }
+  };
+
+  const handleDeleteMaterial = async (id: string) => {
+    if (!user || isUsingMaterialSampleFallback) return;
+    try {
+      await deleteDoc(doc(db, 'student_materials', id));
+      setConfirmDeleteMatId(null);
+      notify('ok', 'Material eliminado permanentemente.');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `student_materials/${id}`);
     }
   };
 
@@ -629,6 +805,7 @@ export function AdminDashboard({
           [
             { id: 'articles', label: `Publicaciones (${articles.length})` },
             { id: 'editor', label: editingId ? 'Editar artículo' : 'Cargar artículo' },
+            { id: 'students', label: `Alumnos (${materials.length})` },
             { id: 'resources', label: `Sitios de interés (${resources.length})` },
             { id: 'settings', label: 'Perfil y WhatsApp' },
           ] as const
@@ -1184,6 +1361,380 @@ export function AdminDashboard({
             </div>
           </div>
         </form>
+      )}
+
+      {/* TAB 2B: ALUMNOS / MATERIAL DE CURSADA MANAGER */}
+      {activeTab === 'students' && (
+        <div className="mt-6 space-y-5">
+          {isUsingMaterialSampleFallback && (
+            <div className="p-5 bg-white border border-stone-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <Database className="w-5 h-5 text-[#1E3A8A] shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-[#1A1917]">
+                    Materiales de muestra activos en Alumnos
+                  </p>
+                  <p className="text-xs text-[#5E5A52] mt-0.5 leading-relaxed">
+                    Guarda un primer material o importa los ejemplos iniciales a Firestore para editarlos, ocultarlos o eliminarlos en tiempo real.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleSeedMaterials}
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold bg-[#13244A] text-white rounded-lg hover:bg-[#1E3A8A] disabled:opacity-50 transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                {busy ? 'Importando...' : 'Importar ejemplos de Alumnos'}
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <form
+              onSubmit={handleSaveMaterial}
+              className="lg:col-span-5 bg-white border border-stone-200 rounded-2xl p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif text-xl font-medium text-[#1A1917]">
+                  {matEditId ? 'Editar material de cursada' : 'Subir material para alumnos'}
+                </h2>
+                {matEditId && (
+                  <button
+                    type="button"
+                    onClick={resetMaterialForm}
+                    className="text-xs font-medium text-[#5E5A52] hover:text-[#1A1917] cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                  Título del material o clase *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={matTitle}
+                  maxLength={LIMITS.MAT_TITLE_MAX}
+                  onChange={(e) => setMatTitle(e.target.value)}
+                  placeholder="Ej. Unidad 2: Financiamiento hospitalario"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#F8F6F1] border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                    Cátedra / Institución *
+                  </label>
+                  <select
+                    value={matCourse}
+                    onChange={(e) => setMatCourse(e.target.value as StudentCourse)}
+                    className="w-full min-h-[44px] px-3 py-2 text-xs bg-[#F8F6F1] border border-stone-200 rounded-lg"
+                  >
+                    {STUDENT_COURSES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                    Formato *
+                  </label>
+                  <select
+                    value={matType}
+                    onChange={(e) => setMatType(e.target.value as MaterialType)}
+                    className="w-full min-h-[44px] px-3 py-2 text-xs bg-[#F8F6F1] border border-stone-200 rounded-lg"
+                  >
+                    {MATERIAL_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                  Materia, maestría o comisión
+                </label>
+                <input
+                  type="text"
+                  value={matSubject}
+                  maxLength={LIMITS.MAT_SUBJECT_MAX}
+                  onChange={(e) => setMatSubject(e.target.value)}
+                  placeholder="Ej. Maestría en Economía y Gestión de la Salud"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#F8F6F1] border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                    Unidad / Clase / TP
+                  </label>
+                  <input
+                    type="text"
+                    value={matUnitLabel}
+                    maxLength={LIMITS.MAT_UNIT_MAX}
+                    onChange={(e) => setMatUnitLabel(e.target.value)}
+                    placeholder="Ej. Unidad 2"
+                    className="w-full min-h-[44px] px-3 py-2 text-sm bg-[#F8F6F1] border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                    Cuatrimestre / Cohorte
+                  </label>
+                  <input
+                    type="text"
+                    value={matTerm}
+                    maxLength={LIMITS.MAT_TERM_MAX}
+                    onChange={(e) => setMatTerm(e.target.value)}
+                    placeholder="Ej. 2026 · 1.º Cuat."
+                    className="w-full min-h-[44px] px-3 py-2 text-sm bg-[#F8F6F1] border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                  Enlace al archivo o recurso (PDF, Google Drive, Slides, YouTube)
+                </label>
+                <input
+                  type="url"
+                  value={matUrl}
+                  maxLength={LIMITS.MAT_URL_MAX}
+                  onChange={(e) => setMatUrl(e.target.value)}
+                  placeholder="https://drive.google.com/..."
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-[#F8F6F1] border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                  Descripción breve *
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  value={matDesc}
+                  maxLength={LIMITS.MAT_DESC_MAX}
+                  onChange={(e) => setMatDesc(e.target.value)}
+                  placeholder="Qué incluye este material y para qué clase se utiliza."
+                  className="w-full px-3.5 py-2 text-sm bg-[#F8F6F1] border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                  Consignas o guía de lectura (opcional, soporta ## y listas numeradas)
+                </label>
+                <textarea
+                  rows={4}
+                  value={matNotes}
+                  maxLength={LIMITS.MAT_NOTES_MAX}
+                  onChange={(e) => setMatNotes(e.target.value)}
+                  placeholder="Escribe aquí indicaciones, consignas del TP o preguntas guía..."
+                  className="w-full px-3.5 py-2 text-sm bg-[#F8F6F1] border border-stone-200 rounded-lg focus:outline-none focus:border-[#1E3A8A]"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                    Orden
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    value={matOrder}
+                    onChange={(e) => setMatOrder(Number(e.target.value))}
+                    className="w-full min-h-[42px] px-3 py-1.5 text-sm tabular-nums bg-[#F8F6F1] border border-stone-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                    Fecha
+                  </label>
+                  <input
+                    type="date"
+                    value={matPublishedAt}
+                    onChange={(e) => setMatPublishedAt(e.target.value)}
+                    className="w-full min-h-[42px] px-2 py-1.5 text-xs tabular-nums bg-[#F8F6F1] border border-stone-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#1A1917] mb-1.5">
+                    Estado
+                  </label>
+                  <select
+                    value={matStatus}
+                    onChange={(e) => setMatStatus(e.target.value as MaterialStatus)}
+                    className="w-full min-h-[42px] px-2.5 py-1.5 text-xs bg-[#F8F6F1] border border-stone-200 rounded-lg"
+                  >
+                    <option value="published">Visible</option>
+                    <option value="draft">Borrador</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 pt-2">
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="min-h-[44px] px-5 py-2 text-sm font-medium bg-[#1E3A8A] text-white rounded-lg hover:bg-[#172E6E] disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {busy
+                    ? 'Guardando...'
+                    : matEditId
+                      ? 'Guardar cambios'
+                      : 'Publicar material'}
+                </button>
+                {matEditId && (
+                  <button
+                    type="button"
+                    onClick={resetMaterialForm}
+                    className="min-h-[44px] px-4 py-2 text-sm bg-stone-100 rounded-lg cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['Todas', ...STUDENT_COURSES] as const).map((course) => (
+                  <button
+                    key={course}
+                    type="button"
+                    onClick={() => setMatCourseFilter(course)}
+                    className={`min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-lg border whitespace-nowrap cursor-pointer ${
+                      matCourseFilter === course
+                        ? 'bg-[#13244A] text-white border-[#13244A]'
+                        : 'bg-white text-[#5E5A52] border-stone-200 hover:text-[#1A1917]'
+                    }`}
+                  >
+                    {course}
+                  </button>
+                ))}
+              </div>
+
+              <div className="bg-white border border-stone-200 rounded-2xl divide-y divide-stone-200">
+                {materials
+                  .filter((m) => matCourseFilter === 'Todas' || m.course === matCourseFilter)
+                  .map((mat) => (
+                    <div
+                      key={mat.id}
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-mono text-[#5E5A52]">
+                          <span
+                            className={
+                              mat.status === 'published'
+                                ? 'text-emerald-800 font-medium'
+                                : 'text-[#854D0E] font-medium'
+                            }
+                          >
+                            {mat.status === 'published' ? 'Visible' : 'Borrador'}
+                          </span>
+                          {' · '}
+                          {mat.course}
+                          {mat.unitLabel ? ` · ${mat.unitLabel}` : ''}
+                          {' · '}
+                          {mat.materialType}
+                          {' · Orden '}
+                          <span className="tabular-nums">{mat.order}</span>
+                        </p>
+                        <p className="font-serif text-base font-medium text-[#1A1917] mt-0.5 truncate">
+                          {mat.title}
+                        </p>
+                        {mat.resourceUrl && (
+                          <a
+                            href={mat.resourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-[#1E3A8A] hover:underline mt-0.5 max-w-full truncate"
+                          >
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{mat.resourceUrl}</span>
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMatEditId(mat.id);
+                            setMatTitle(mat.title);
+                            setMatCourse(mat.course);
+                            setMatSubject(mat.subject || '');
+                            setMatUnitLabel(mat.unitLabel || '');
+                            setMatType(mat.materialType);
+                            setMatDesc(mat.description);
+                            setMatNotes(mat.notes || '');
+                            setMatUrl(mat.resourceUrl || '');
+                            setMatTerm(mat.academicTerm || '');
+                            setMatOrder(mat.order);
+                            setMatStatus(mat.status);
+                            setMatPublishedAt(mat.publishedAt);
+                          }}
+                          className="min-h-[38px] px-3 py-1.5 text-xs font-medium bg-white border border-stone-200 rounded-lg hover:border-[#1E3A8A] cursor-pointer"
+                        >
+                          Editar
+                        </button>
+                        {!isUsingMaterialSampleFallback && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleMaterialStatus(mat)}
+                              className="min-h-[38px] px-3 py-1.5 text-xs font-medium bg-white border border-stone-200 text-[#5E5A52] rounded-lg hover:text-[#1A1917] cursor-pointer"
+                            >
+                              {mat.status === 'published' ? 'Ocultar' : 'Publicar'}
+                            </button>
+                            {confirmDeleteMatId === mat.id ? (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMaterial(mat.id)}
+                                className="min-h-[38px] px-3 py-1.5 text-xs font-medium bg-red-700 text-white rounded-lg cursor-pointer"
+                              >
+                                Confirmar
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteMatId(mat.id)}
+                                className="min-h-[38px] px-2.5 py-1.5 text-xs text-red-700 bg-white border border-stone-200 rounded-lg hover:border-red-300 cursor-pointer"
+                                aria-label="Eliminar material"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                {materials.filter((m) => matCourseFilter === 'Todas' || m.course === matCourseFilter).length === 0 && (
+                  <div className="p-8 text-center text-sm text-[#5E5A52]">
+                    No hay materiales cargados para esta cátedra.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* TAB 3: SITES OF INTEREST MANAGER */}

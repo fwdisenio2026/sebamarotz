@@ -1,4 +1,4 @@
-import { Article, InterestResource, SiteSettings } from '../types';
+import { Article, InterestResource, SiteSettings, StudentMaterial } from '../types';
 import heroStudyImg from '@/src/assets/images/general/hero_academic_study_1796128392908.jpg';
 import authorPortraitImg from '@/src/assets/images/general/author_portrait_marotz_1796128392730.jpg';
 import healthEconomicsImg from '@/src/assets/images/general/article_health_economics_1796128393588.jpg';
@@ -378,3 +378,113 @@ export const SAMPLE_RESOURCES: Omit<InterestResource, 'createdAt' | 'updatedAt'>
     authorId: 'sample-seed',
   },
 ];
+
+export const SAMPLE_STUDENT_MATERIALS: Omit<StudentMaterial, 'createdAt' | 'updatedAt'>[] = [
+  {
+    id: 'isalud-programa-economia-salud-2026',
+    title: 'Programa analítico y cronograma de cursada 2026',
+    course: 'ISALUD',
+    subject: 'Maestría en Economía y Gestión de la Salud',
+    unitLabel: 'Programa',
+    materialType: 'Apunte / PDF',
+    description: 'Objetivos pedagógicos, contenidos mínimos por unidad, bibliografía obligatoria, modalidades de evaluación y fechas de entrega.',
+    notes: `## Organización de la cursada
+
+La materia se estructura en cuatro módulos articulados que combinan fundamentos micro y macroeconómicos con casos reales de gestión sanitaria en Argentina y América Latina.
+
+## Criterios de aprobación
+
+1. Participación en los foros y análisis de lecturas obligatorias de cada unidad.
+2. Resolución del trabajo práctico aplicado sobre indicadores de producción y costos hospitalarios.
+3. Trabajo integrador final con presentación oral o informe técnico individual.`,
+    resourceUrl: 'https://www.isalud.edu.ar/',
+    academicTerm: '2026 · 1.º Cuatrimestre',
+    order: 1,
+    status: 'published',
+    authorId: 'sample-seed',
+    publishedAt: '2026-03-09',
+  },
+  {
+    id: 'isalud-unidad-1-especificidad-salud',
+    title: 'Unidad 1: Especificidad económica de los bienes y mercados de salud',
+    course: 'ISALUD',
+    subject: 'Especialización en Administración Hospitalaria',
+    unitLabel: 'Unidad 1',
+    materialType: 'Presentación',
+    description: 'Diapositivas de la clase inaugural: fallas de mercado, asimetría de información, selección adversa, riesgo moral y rol rector del Estado.',
+    notes: `## Guía de lectura para acompañar la clase
+
+Antes del encuentro sincrónico, revisar los conceptos de bien meritorio, externalidades positivas en salud pública y las diferencias entre demanda efectiva y necesidad sanitaria.`,
+    resourceUrl: 'https://www.aes.org.ar/',
+    academicTerm: '2026 · 1.º Cuatrimestre',
+    order: 2,
+    status: 'published',
+    authorId: 'sample-seed',
+    publishedAt: '2026-03-16',
+  },
+  {
+    id: 'unaj-tp1-gestion-hospitalaria',
+    title: 'TP N.º 1: Lectura de indicadores básicos de gestión y producción sanitaria',
+    course: 'UNAJ',
+    subject: 'Gestión y Administración Sanitaria · Enfermería',
+    unitLabel: 'TP N.º 1',
+    materialType: 'Trabajo Práctico',
+    description: 'Consignas para analizar giro cama, porcentaje de ocupación y promedio de días de estada a partir de un caso hospitalario de referencia.',
+    notes: `## Consignas del trabajo práctico
+
+En grupos de hasta 4 integrantes, analicen el cuadro de producción trimestral provisto en clase y respondan:
+
+1. Calcule el porcentaje de ocupación de camas, el giro cama y el promedio de días de estada de cada servicio.
+2. Identifique dos posibles cuellos de botella en la coordinación entre guardia, internación y consultorios externos.
+3. Proponga una mejora operativa concreta con un indicador de seguimiento mensual.
+
+La entrega se realiza en formato PDF de hasta 3 carillas antes del próximo encuentro.`,
+    resourceUrl: '',
+    academicTerm: '2026 · 1.º Cuatrimestre',
+    order: 3,
+    status: 'published',
+    authorId: 'sample-seed',
+    publishedAt: '2026-04-02',
+  },
+  {
+    id: 'colegio-medicos-costos-hospitalarios',
+    title: 'Guía de bibliografía: Costos unitarios y financiamiento de prestadores',
+    course: 'Colegio de Médicos IV',
+    subject: 'Posgrado en Administración Hospitalaria',
+    unitLabel: 'Unidad 2',
+    materialType: 'Bibliografía',
+    description: 'Selección curada de lecturas sobre centros de costos hospitalarios, mecanismos de pago a prestadores y recupero de costos.',
+    notes: `## Lecturas obligatorias recomendadas
+
+1. Clasificación de costos fijos, variables, directos e indirectos en establecimientos de salud.
+2. Comparación entre presupuesto histórico, pago por prestación, cápita y grupos relacionados por diagnóstico (GRD).
+3. Marco operativo de facturación a terceros pagadores en hospitales públicos.`,
+    resourceUrl: 'https://www.paho.org/es',
+    academicTerm: '2026 · Cohorte vigente',
+    order: 4,
+    status: 'published',
+    authorId: 'sample-seed',
+    publishedAt: '2026-04-14',
+  },
+  {
+    id: 'seminario-presupuesto-programas-planilla',
+    title: 'Serie de datos abiertos: Ejecución presupuestaria en salud pública',
+    course: 'Seminarios y Posgrado',
+    subject: 'Seminario de Financiamiento y Presupuesto',
+    unitLabel: 'Taller práctico',
+    materialType: 'Planilla / Datos',
+    description: 'Acceso al portal de clasificadores presupuestarios y seguimiento físico-financiero utilizado durante el taller de análisis aplicado.',
+    notes: `## Ejercicio de exploración en aula
+
+1. Ingrese al portal de la Oficina Nacional de Presupuesto.
+2. Ubique la finalidad Servicios Sociales y la función Salud.
+3. Compare crédito vigente y devengado para el último ejercicio cerrado.`,
+    resourceUrl: 'https://www.economia.gob.ar/onp/',
+    academicTerm: '2026',
+    order: 5,
+    status: 'published',
+    authorId: 'sample-seed',
+    publishedAt: '2026-05-05',
+  },
+];
+

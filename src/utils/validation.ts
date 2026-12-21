@@ -1,4 +1,4 @@
-import { ArticleCategory, ResourceCategory } from '../types';
+import { ArticleCategory, MaterialType, ResourceCategory, StudentCourse } from '../types';
 
 export const ARTICLE_CATEGORIES: ArticleCategory[] = [
   'Investigación',
@@ -13,6 +13,22 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
   'Revistas y Repositorios',
   'Cátedras y Universidades',
   'Datos y Estadísticas',
+];
+
+export const STUDENT_COURSES: StudentCourse[] = [
+  'ISALUD',
+  'UNAJ',
+  'Colegio de Médicos IV',
+  'Seminarios y Posgrado',
+];
+
+export const MATERIAL_TYPES: MaterialType[] = [
+  'Apunte / PDF',
+  'Presentación',
+  'Trabajo Práctico',
+  'Bibliografía',
+  'Clase Grabada',
+  'Planilla / Datos',
 ];
 
 export const SLUG_PATTERN = /^[a-z0-9-]+$/;
@@ -42,6 +58,15 @@ export const LIMITS = {
   RESOURCE_DESC_MAX: 400,
   RESOURCE_URL_MIN: 8,
   RESOURCE_URL_MAX: 500,
+  MAT_TITLE_MIN: 3,
+  MAT_TITLE_MAX: 180,
+  MAT_SUBJECT_MAX: 120,
+  MAT_UNIT_MAX: 60,
+  MAT_DESC_MIN: 10,
+  MAT_DESC_MAX: 600,
+  MAT_NOTES_MAX: 20000,
+  MAT_URL_MAX: 500,
+  MAT_TERM_MAX: 40,
   BIO_MIN: 10,
   BIO_MAX: 1500,
   TOPICS_MAX: 10,
@@ -136,6 +161,51 @@ export function validateResourceInput(input: {
   }
   if (url.length < LIMITS.RESOURCE_URL_MIN || url.length > LIMITS.RESOURCE_URL_MAX || !HTTP_URL_PATTERN.test(url)) {
     return 'La URL debe ser válida y comenzar con http:// o https://.';
+  }
+  return null;
+}
+
+export function validateStudentMaterialInput(input: {
+  title: string;
+  subject: string;
+  unitLabel: string;
+  description: string;
+  notes: string;
+  resourceUrl: string;
+  academicTerm: string;
+  publishedAt: string;
+}): string | null {
+  const title = input.title.trim();
+  const desc = input.description.trim();
+  const notes = input.notes.trim();
+  const url = input.resourceUrl.trim();
+
+  if (title.length < LIMITS.MAT_TITLE_MIN || title.length > LIMITS.MAT_TITLE_MAX) {
+    return `El título debe tener entre ${LIMITS.MAT_TITLE_MIN} y ${LIMITS.MAT_TITLE_MAX} caracteres.`;
+  }
+  if (input.subject.trim().length > LIMITS.MAT_SUBJECT_MAX) {
+    return `La materia o comisión no puede superar los ${LIMITS.MAT_SUBJECT_MAX} caracteres.`;
+  }
+  if (input.unitLabel.trim().length > LIMITS.MAT_UNIT_MAX) {
+    return `La unidad o clase no puede superar los ${LIMITS.MAT_UNIT_MAX} caracteres.`;
+  }
+  if (desc.length < LIMITS.MAT_DESC_MIN || desc.length > LIMITS.MAT_DESC_MAX) {
+    return `La descripción debe tener entre ${LIMITS.MAT_DESC_MIN} y ${LIMITS.MAT_DESC_MAX} caracteres.`;
+  }
+  if (notes.length > LIMITS.MAT_NOTES_MAX) {
+    return `Las notas o consignas no pueden superar los ${LIMITS.MAT_NOTES_MAX} caracteres.`;
+  }
+  if (input.academicTerm.trim().length > LIMITS.MAT_TERM_MAX) {
+    return `El cuatrimestre o período no puede superar los ${LIMITS.MAT_TERM_MAX} caracteres.`;
+  }
+  if (url && (!HTTP_URL_PATTERN.test(url) || url.length > LIMITS.MAT_URL_MAX)) {
+    return 'El enlace del material debe ser una URL válida (http:// o https://).';
+  }
+  if (!url && !notes) {
+    return 'Agrega un enlace al material (PDF, Drive, presentación o video) o escribe consignas/notas para los alumnos.';
+  }
+  if (!DATE_PATTERN.test(input.publishedAt)) {
+    return 'La fecha de publicación debe tener formato AAAA-MM-DD.';
   }
   return null;
 }

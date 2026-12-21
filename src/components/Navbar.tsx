@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import {
+  IconAlumnos,
   IconContacto,
   IconPublicaciones,
   IconSitios,
@@ -41,6 +42,12 @@ export function Navbar({
       label: 'Publicaciones',
       mobileLabel: 'Artículos',
       Icon: IconPublicaciones,
+    },
+    {
+      id: 'alumnos',
+      label: 'Alumnos',
+      mobileLabel: 'Alumnos',
+      Icon: IconAlumnos,
     },
     {
       id: 'trayectoria',
@@ -85,10 +92,10 @@ export function Navbar({
             <span>Sebastián Marotz</span>
           </button>
 
-          {/* Zone 2: 4 Single-line Nav Links with Scale Hover & Subtle Dark Gold Accent */}
+          {/* Zone 2: 5 Single-line Nav Links with Scale Hover & Subtle Dark Gold Accent */}
           <nav
             aria-label="Navegación principal"
-            className="hidden md:flex items-center gap-8 text-sm font-semibold text-[#D6DFEF]"
+            className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-semibold text-[#D6DFEF]"
           >
             {navItems.map((item) => {
               const isActive = activeView === 'blog' && activeSection === item.id;
@@ -188,7 +195,7 @@ export function Navbar({
       {/* MOBILE APP BOTTOM THUMB-ZONE NAVIGATION */}
       <nav
         aria-label="Navegación móvil"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-[#0F1E3E]/[0.98] backdrop-blur-md border-t border-[#B6913E]/45 shadow-[0_-4px_20px_rgba(9,18,38,0.24)] grid grid-cols-4 items-stretch px-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[62px] bg-[#0F1E3E]/[0.98] backdrop-blur-md border-t border-[#B6913E]/45 shadow-[0_-4px_20px_rgba(9,18,38,0.24)] grid grid-cols-5 items-stretch px-0.5"
       >
         {navItems.map((item) => {
           const isActive =
@@ -218,7 +225,7 @@ export function Navbar({
                 active={isActive}
               />
               <span
-                className={`text-[11px] whitespace-nowrap tracking-tight ${
+                className={`text-[10.5px] sm:text-[11px] whitespace-nowrap tracking-tight ${
                   isActive ? 'font-bold text-[#F4D584]' : 'font-medium'
                 }`}
               >
